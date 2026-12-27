@@ -178,11 +178,13 @@ const pin = (t, on) => L.divIcon({ className: 'pin' + (on ? ' on' : ''), html: `
 // 지도 그림은 어느 사이트에서 쓰는지 알려야 받을 수 있다. 주소의 열쇠(# 뒤)는 보내지지 않는다.
 const tiles = m => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
 // 카카오맵 쪽
-let km = null, kmBox = null, kmLay = [], kmWas = '', kmL = [], kmPop = null;
+let kmZoom = null, km = null, kmBox = null, kmLay = [], kmWas = '', kmL = [], kmPop = null;
 const kFit = () => { kmPop?.setMap(null); kmPop = null; const b = new KM.K.LatLngBounds(); kmL.forEach(s => b.extend(KM.LL(s.p))); km.relayout(); km.setBounds(b, 56, 26, 34, 26); if (km.getLevel() < 4) { km.setLevel(4); km.setCenter(KM.LL(kmL.length === 1 ? kmL[0].p : [kmL.reduce((a, s) => a + s.p[0], 0) / kmL.length, kmL.reduce((a, s) => a + s.p[1], 0) / kmL.length])); } };
+const kZoom = on => { if (on && !kmZoom) km.addControl(kmZoom = new KM.K.ZoomControl(), KM.K.ControlPosition.LEFT); else if (!on && kmZoom) { km.removeControl(kmZoom); kmZoom = null; } };
 const near15 = (a, b) => Math.hypot((a[0] - b[0]) * 111e3, (a[1] - b[1]) * 9e4) < 15;
 function drawK(at, l) {
-  if (!km) { kmBox = document.createElement('div'); kmBox.className = 'mpi'; at.append(kmBox); km = new KM.K.Map(kmBox, { center: KM.LL(l[0].p), level: 6 }); km.addControl(new KM.K.ZoomControl(), KM.K.ControlPosition.RIGHT); } else at.append(kmBox);
+  if (!km) { kmBox = document.createElement('div'); kmBox.className = 'mpi'; at.append(kmBox); km = new KM.K.Map(kmBox, { center: KM.LL(l[0].p), level: 6 }); } else at.append(kmBox);
+  kZoom(false);
   kmL = l; const w = JSON.stringify(l); if (w === kmWas) return kFit(); kmWas = w; kmLay.forEach(x => x.setMap(null)); kmLay = [];
   for (const [c, n] of [['#fff', 7], ['#0B6B45', 3.5]]) kmLay.push(new KM.K.Polyline({ map: km, path: l.map(s => KM.LL(s.p)), strokeWeight: n, strokeColor: c, strokeOpacity: 1, strokeStyle: 'solid' }));
   const g = []; l.forEach((s, i) => { const o = g.find(x => near15(x.p, s.p)); o ? (o.i.push(i + 1), o.l.push(s)) : g.push({ p: s.p, i: [i + 1], l: [s] }); });
@@ -342,7 +344,7 @@ const A = {
   bkAdd: () => form({ title: '예약 추가', fields: bkF, save: r => Store.add({ type: 'booking', ...r }) }), bkEdit: i => edit(i, '예약 고치기', bkF),
   exAdd: () => form({ title: '쓴 돈 적기', fields: exF(), check: r => r.cur && r.cur !== 'KRW' ? need() : '', save: r => Store.add({ type: 'expense', ...r, rate: rateOf() }) }), exEdit: i => edit(i, '쓴 돈 고치기', exF(byId(i))),
   rate: () => form({ title: '환율', fields: [{ k: 'rate', l: `${CUR[T().money][1]}${CUR[T().money][0]}은 몇 원인가요`, t: 'number', r: 1 }], val: { rate: rateOf() ? Math.round(rateOf() * 100) / 100 : '' }, save: r => Store.updTrip(r) }),
-  mapBig: () => { const m = $('#mp'), on = m.classList.toggle('mbig'); m.querySelector('.mpb').textContent = on ? '닫기' : '크게 보기'; on ? lock() : unlock(); if (JSON.parse(m.dataset.p)[0]) return kFit(); drag(on); mp.invalidateSize(false); fitMap(); },
+  mapBig: () => { const m = $('#mp'), on = m.classList.toggle('mbig'); m.querySelector('.mpb').textContent = on ? '닫기' : '크게 보기'; on ? lock() : unlock(); if (JSON.parse(m.dataset.p)[0]) { kZoom(on); return kFit(); } drag(on); mp.invalidateSize(false); fitMap(); },
   invite: () => copy(link(), '주소를 복사했습니다. 아내분에게만 보내주세요.'),
   share: () => { const t = shareText(); form({ title: '단톡방에 보낼 일정', body: `<textarea class="long" readonly aria-label="보낼 글">${esc(t)}</textarea>`, extra: navigator.share ? [['카카오톡 등으로 바로 보내기', () => navigator.share({ text: t }).catch(() => {})]] : [], save: () => copy(t, '복사했습니다. 단톡방에 붙여 넣으세요.'), ok: '복사하기' }); }
 };
