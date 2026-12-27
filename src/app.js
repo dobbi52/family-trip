@@ -291,7 +291,7 @@ const A = {
   bkAdd: () => form({ title: '예약 추가', fields: bkF, save: r => Store.add({ type: 'booking', ...r }) }), bkEdit: i => edit(i, '예약 고치기', bkF),
   exAdd: () => form({ title: '쓴 돈 적기', fields: exF(), check: r => r.cur && r.cur !== 'KRW' ? need() : '', save: r => Store.add({ type: 'expense', ...r, rate: rateOf() }) }), exEdit: i => edit(i, '쓴 돈 고치기', exF(byId(i))),
   rate: () => form({ title: '환율', fields: [{ k: 'rate', l: `${CUR[T().money][1]}${CUR[T().money][0]}은 몇 원인가요`, t: 'number', r: 1 }], val: { rate: rateOf() ? Math.round(rateOf() * 100) / 100 : '' }, save: r => Store.updTrip(r) }),
-  mapBig: () => { const m = $('#mp'), on = m.classList.toggle('full'); m.querySelector('.mpb').textContent = on ? '닫기' : '크게 보기'; on ? lock() : unlock(); drag(on); mp.invalidateSize(false); fitMap(); },
+  mapBig: () => { const m = $('#mp'), on = m.classList.toggle('mbig'); m.querySelector('.mpb').textContent = on ? '닫기' : '크게 보기'; on ? lock() : unlock(); drag(on); mp.invalidateSize(false); fitMap(); },
   invite: () => copy(link(), '주소를 복사했습니다. 아내분에게만 보내주세요.'),
   share: () => { const t = shareText(); form({ title: '단톡방에 보낼 일정', body: `<textarea class="long" readonly aria-label="보낼 글">${esc(t)}</textarea>`, extra: navigator.share ? [['카카오톡 등으로 바로 보내기', () => navigator.share({ text: t }).catch(() => {})]] : [], save: () => copy(t, '복사했습니다. 단톡방에 붙여 넣으세요.'), ok: '복사하기' }); }
 };
