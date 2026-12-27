@@ -162,7 +162,7 @@ const toUrl = s => T().abroad ? `https://www.google.com/maps/dir/?api=1&destinat
 const pin = (t, on) => L.divIcon({ className: 'pin' + (on ? ' on' : ''), html: `<b>${t}</b>`, iconSize: null });
 // 지도 그림은 어느 사이트에서 쓰는지 알려야 받을 수 있다. 주소의 열쇠(# 뒤)는 보내지지 않는다.
 const tiles = m => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
-const fitMap = () => { mp.closePopup(); mp.fitBounds(L.latLngBounds(JSON.parse(mpWas).map(s => s.p)), { padding: [34, 34], maxZoom: 16, animate: false }); };
+const fitMap = () => { mp.closePopup(); mp.fitBounds(L.latLngBounds(JSON.parse(mpWas).map(s => s.p)), { paddingTopLeft: [24, 50], paddingBottomRight: [24, 24], maxZoom: 16, animate: false }); };
 // 작은 지도에서 손가락 하나는 화면을 내리는 데 쓴다. 크게 보면 손가락 하나로 지도를 움직인다.
 const drag = big => { mp.dragging[big || !matchMedia('(pointer:coarse)').matches ? 'enable' : 'disable'](); };
 let mp = null, mpBox = null, mpLay = null, mpWas = '';
@@ -170,7 +170,7 @@ function drawMap() {
   if (!D.open) unlock(); const at = $('#mp'); if (!at) return;
   if (!mp) {
     mpBox = document.createElement('div'); mpBox.className = 'mpi'; at.append(mpBox);
-    mp = L.map(mpBox, { scrollWheelZoom: false, zoomSnap: .25, attributionControl: false }); L.control.attribution({ prefix: false }).addTo(mp); tiles(mp); mpLay = L.layerGroup().addTo(mp);
+    mp = L.map(mpBox, { scrollWheelZoom: false, zoomControl: false, attributionControl: false }); L.control.attribution({ prefix: false }).addTo(mp); L.control.zoom({ position: 'bottomleft' }).addTo(mp); tiles(mp); mpLay = L.layerGroup().addTo(mp);
   } else at.append(mpBox);
   drag(false); mp.invalidateSize(false); if (mpWas === at.dataset.p) return fitMap(); mpWas = at.dataset.p;
   const l = JSON.parse(mpWas), g = [];
