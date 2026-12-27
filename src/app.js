@@ -84,8 +84,8 @@ function vHome() {
   return `<header class="hd"><div><button class="tname" data-a="trips" aria-label="${esc(t.name)} 여행, 다른 여행 보기">${esc(t.name)} 여행</button><div class="sub">${range(t)}${t.people ? `, ${esc(t.people)}명` : ''}</div></div><div class="dd">${cd < 0 ? 'D-' + -cd : dur ? cd + 1 + '일째' : ''}</div></header>
   <section class="sign"><div class="in"><div class="sb"><div class="to">${{ train: TRAIN, plane: PLANE }[t.by] || ARROW}<div><b>${esc(t.name)}</b><span>${esc(t.from || '집')}에서 출발</span></div></div>${f ? `<div class="wt"><b>${wxIcon(f[0])}${WX(f[0])}</b><span>${f[2]}~${f[1]}도</span>${f[3] > 30 ? `<span>비나 눈 ${f[3]}%</span>` : ''}</div>` : ''}</div>
   <div class="nxt">${cd >= len() ? '<span>즐거운 여행이었습니다. 기록은 그대로 남아 있습니다.</span>' : next ? `<i>${dur ? '다음 일정' : '첫 일정'}</i><span>${dur && next.day === cd ? '' : `${dl(addDay(t.start, next.day)).d}일 `}${esc(next.time || '')} <b>${esc(next.title)}</b></span>${next.map ? mapA(next.map) : ''}` : `<span>${dur ? '남은 일정이 없습니다.' : '아직 일정이 없습니다.'}</span><button data-a="evAdd">일정 추가</button>`}</div></div></section>
-  <section><div class="sb h2r"><h2>숙소</h2></div>${stays(1)}</section>
-  <section><div class="sb h2r"><h2>${dur ? '오늘 일정' : '첫날 일정'} <span class="sub">${md(wd)}</span></h2><button class="txt" data-a="toDay" data-id="${wi}">모두 보기</button></div><div class="tl">${sorted(of('event').filter(e => e.day === wi)).map(e => evRow(e, dur && e.time && e.time < n.t && e !== next)).join('') || '<p class="emp">아직 비어 있습니다. 모두 보기를 눌러 넣어주세요.</p>'}</div></section>`;
+  <section><div class="sb h2r"><h2>${dur ? '오늘 일정' : '첫날 일정'} <span class="sub">${md(wd)}</span></h2><button class="txt" data-a="toDay" data-id="${wi}">모두 보기</button></div><div class="tl">${sorted(of('event').filter(e => e.day === wi)).map(e => evRow(e, dur && e.time && e.time < n.t && e !== next)).join('') || '<p class="emp">아직 비어 있습니다. 모두 보기를 눌러 넣어주세요.</p>'}</div></section>
+  <section><div class="sb h2r"><h2>숙소</h2></div>${stays(1)}</section>`;
 }
 function vPlan() {
   const t = T(), cd = diff(now().d, t.start); if (day === null || day >= len()) day = cd >= 0 && cd < len() ? cd : 0;
