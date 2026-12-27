@@ -29,3 +29,11 @@ body.open #main,body.open #nav{animation:show .3s}@keyframes show{from{opacity:0
 :root[data-theme=dark] .sign{background:#0A5638}
 .go .sign .to>svg{animation:upgo .6s .12s cubic-bezier(.2,.7,.2,1) backwards}@keyframes upgo{from{opacity:0;transform:translateY(22px)}}.go .wt svg{animation:land .45s .3s ease-out backwards}
 @media (prefers-reduced-motion:reduce){.sign *{animation:none!important}}
+/* 동선 지도 */
+.mp{height:300px}.mpi{height:100%;border-radius:14px;overflow:hidden}.mp,.pk{position:relative;z-index:0}.leaflet-container{font:inherit;font-size:14px;background:var(--l)}.leaflet-container a{color:#0B6B45}
+.pin{display:flex}.pin b{display:flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;transform:translate(-50%,-50%);border:2.5px solid #fff;border-radius:14px;background:#0B6B45;color:#fff;font-size:14px;line-height:1;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.4)}.pin.on b{width:28px;background:#FFC629}
+.leaflet-popup-content{margin:12px 14px;line-height:1.5;color:#12202E}.leaflet-popup-content a{display:inline-flex;align-items:center;min-height:40px;font-weight:700}.leaflet-popup-content-wrapper{border-radius:12px}.leaflet-bar a,.leaflet-touch .leaflet-bar a{width:40px;height:40px;line-height:40px;color:#12202E}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+.st.no{display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0 -2px;border-width:2.5px;font:700 13px/1 'IBM Plex Sans KR',sans-serif;color:var(--b)}.st.no.meal{color:var(--c)}.st.no.nap{color:#12202E}
+.offs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.offs button{min-height:44px;padding:0 14px;border:1.5px dashed var(--ib);border-radius:10px;color:var(--b);font-size:14px;font-weight:600}
+.pkr{display:flex;gap:8px}.pkr input{flex:1;min-width:0}.pkf{flex:none;min-height:48px;padding:0 16px;border:1px solid var(--b);border-radius:10px;color:var(--b);font-weight:700}.pk{height:240px;margin-top:8px;border-radius:10px;overflow:hidden}
