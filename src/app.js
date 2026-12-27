@@ -265,7 +265,8 @@ $('#main').addEventListener('touchend', e => { if (!sw) return; const x = e.chan
 const CODE = /^[a-hjkmnp-z2-9]{12}$/, AB = 'abcdefghjkmnpqrstuvwxyz23456789';
 const PACK = [...['여벌 옷', '물티슈', '간식과 물', '낮잠 이불', '상비약, 체온계', '카시트 확인'].map(text => ({ text, group: 'baby' })), ...['휴대폰 충전기', '세면도구', '잠옷', '차량용 충전기'].map(text => ({ text, group: 'all' }))];
 const keyOf = async c => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('family-trip:' + c)))].map(b => b.toString(16).padStart(2, '0')).join('');
-const link = () => location.origin + location.pathname + '#' + code;
+// 나눠 줄 주소는 짧은 쪽(dobbi52/t 저장소가 이 앱으로 넘겨준다)을 쓴다.
+const link = () => location.origin + (location.hostname === 'dobbi52.github.io' ? '/t/' : location.pathname) + '#' + code;
 function gate(msg, btn) {
   document.body.className = 'in';
   $('#gate').innerHTML = `<div class="gt"><h1>가족 여행</h1><div class="road load"><i>${CAR}</i></div></div><div class="gf"><p class="lead" role="status">${esc(msg)}</p>${btn ? `<button class="yel">${btn[0]}</button>` : ''}</div>`;
