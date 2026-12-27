@@ -71,7 +71,7 @@ const who = w => w || '담당 미정';
 const ck = x => `<div class="ck" data-k="${x.id}"><label><input type="checkbox" data-c="${x.id}" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label><button class="who" data-a="pkEdit" data-id="${x.id}" aria-label="${esc(x.text)} 고치기">${esc(who(x.who))}</button></div>`;
 const evRow = (e, past) => `<div class="tr${past ? ' past' : ''}" data-k="${e.id}"><button class="tb" data-a="evEdit" data-id="${e.id}"><span class="tm">${esc(e.time || '미정')}</span><i class="st ${esc(e.kind || '')}"></i><span class="tt">${esc(e.title)}${e.memo ? `<small>${esc(e.memo)}</small>` : ''}</span></button>${e.map ? mapA(e.map) : ''}</div>`;
 const stay = h => `<div class="card ho" data-k="${h.id}"><div class="sb"><h2>${esc(h.name)}</h2><button class="txt" data-a="stEdit" data-id="${h.id}">고치기</button></div>${h.addr ? `<p>${esc(h.addr)}</p>` : ''}<div class="sb s14"><span><b>${esc(h.in || '미정')}</b> 체크인</span><span><b>${esc(h.out || '미정')}</b> 체크아웃</span></div>${h.tel ? `<p>전화 <a href="tel:${esc(h.tel.replace(/[^\d+]/g, ''))}">${esc(h.tel)}</a></p>` : ''}${h.memo ? `<p>${esc(h.memo)}</p>` : ''}<div class="two">${h.addr ? `<button data-a="stCopy" data-id="${h.id}">주소 복사</button>` : ''}${mapA(h.addr || h.name, '', '지도 열기')}</div></div>`;
-const stays = () => of('stay').map(stay).join('') + `<button class="add" data-a="stAdd">${of('stay').length ? '숙소 더 추가' : '숙소 추가'}</button>`;
+const stays = home => of('stay').map(stay).join('') + (home && of('stay').length ? '' : `<button class="add" data-a="stAdd">${of('stay').length ? '숙소 더 추가' : '숙소 추가'}</button>`);
 
 function vHome() {
   const t = T(), n = now(), cd = diff(n.d, t.start), dur = cd >= 0 && cd < len();
@@ -81,7 +81,7 @@ function vHome() {
   <section class="blue"><div class="road ${t.by === 'car' ? 'car' : ''}"><b>${esc(t.from || '집')}</b><i>${{ train: TRAIN, plane: PLANE }[t.by] || CAR}</i><b>${esc(t.name)}</b></div>
   ${cd >= len() ? '<div>즐거운 여행이었습니다. 기록은 그대로 남아 있습니다.</div>' : next ? `<div class="s14">${dur ? '다음 일정' : '첫 일정'}${dur && next.day === cd ? '' : ', ' + md(addDay(t.start, next.day))}</div><div class="nx"><b>${esc(next.time || '시간 미정')}</b><span>${esc(next.title)}</span></div>${next.map ? mapA(next.map, 'ybtn', '지도 열기') : ''}` : `<div class="s14">${dur ? '남은 일정이 없습니다.' : '아직 일정이 없습니다.'}</div><button class="ybtn" data-a="evAdd">일정 추가</button>`}
   ${f ? `<div class="s14">${md(wd)} 날씨 ${WX(f[0])}, ${f[2]}~${f[1]}도${f[3] == null ? '' : `, 비나 눈 올 확률 ${f[3]}%`}</div>` : ''}</section>
-  <section><div class="sb h2r"><h2>숙소</h2></div>${stays()}</section>
+  <section><div class="sb h2r"><h2>숙소</h2></div>${stays(1)}</section>
   <section><div class="sb h2r"><h2>${dur ? '오늘 일정' : '첫날 일정'} <span class="sub">${md(wd)}</span></h2><button class="txt" data-a="toDay" data-id="${wi}">모두 보기</button></div><div class="tl">${sorted(of('event').filter(e => e.day === wi)).map(e => evRow(e, dur && e.time && e.time < n.t && e !== next)).join('') || '<p class="emp">아직 비어 있습니다. 모두 보기를 눌러 넣어주세요.</p>'}</div></section>`;
 }
 function vPlan() {
