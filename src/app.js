@@ -62,8 +62,8 @@ const won = e => e.cur && e.cur !== 'KRW' ? e.amount * (e.rate || rateOf()) / CU
 const rawAmt = e => num(e.amount) + (e.cur && e.cur !== 'KRW' ? CUR[e.cur][0] : '원');
 
 /* 화면 */
-const CAR = '<svg viewBox="0 0 52 28" aria-hidden="true"><path d="M3 21v-6q0-3 3-4l6-1 6-6q2-2 5-2h10q3 0 5 2l6 6 3 1q3 1 3 4v6z" fill="#FFC629"/><path d="M17 10l5-5h5v5zM30 5h4l5 5h-9z" fill="#4A1026"/><circle cx="14" cy="22" r="5" fill="#241017"/><circle cx="39" cy="22" r="5" fill="#241017"/><circle cx="14" cy="22" r="2" fill="#fff"/><circle cx="39" cy="22" r="2" fill="#fff"/></svg>';
-const TRAIN = '<svg viewBox="0 0 52 28" aria-hidden="true"><path d="M2 24V8q0-3 3-3h30q9 0 14 12 2 7-3 7z" fill="#FFC629"/><path d="M7 10h6v6H7zM17 10h6v6h-6zM27 10h6v6h-6zM37 10q4 1 6 6h-6z" fill="#4A1026"/></svg>';
+const CAR = '<svg viewBox="0 0 52 28" aria-hidden="true"><path d="M3 21v-6q0-3 3-4l6-1 6-6q2-2 5-2h10q3 0 5 2l6 6 3 1q3 1 3 4v6z" fill="#FFC629"/><path d="M17 10l5-5h5v5zM30 5h4l5 5h-9z" fill="#12372A"/><circle cx="14" cy="22" r="5" fill="#14201B"/><circle cx="39" cy="22" r="5" fill="#14201B"/><circle cx="14" cy="22" r="2" fill="#fff"/><circle cx="39" cy="22" r="2" fill="#fff"/></svg>';
+const TRAIN = '<svg viewBox="0 0 52 28" aria-hidden="true"><path d="M2 24V8q0-3 3-3h30q9 0 14 12 2 7-3 7z" fill="#FFC629"/><path d="M7 10h6v6H7zM17 10h6v6h-6zM27 10h6v6h-6zM37 10q4 1 6 6h-6z" fill="#12372A"/></svg>';
 const PLANE = '<svg viewBox="0 0 52 28" aria-hidden="true"><path d="M3 6l5 0 6 7h13L18 1h6l14 12h7q5 0 5 3t-5 3H38L26 27h-6l6-8H11z" fill="#FFC629"/></svg>';
 const ARROW = '<svg viewBox="0 0 30 38" aria-hidden="true" class="ar"><path d="M15 2L28 17H19V36H11V17H2z" fill="#fff"/></svg>';
 // 날씨 그림: 해, 구름, 안개, 비, 눈, 번개
@@ -222,7 +222,7 @@ const A = {
   tab: k => { const ix = x => TABS.findIndex(t => t[0] === x), h = ix(k) > ix(tab) ? 'r' : 'l'; tab = k; scrollTo(0, 0); render(h); },
   toDay: i => { day = Number(i); A.tab('plan'); },
   day: i => { const h = i > day ? 'dr' : 'dl'; day = Number(i); render(h); }, tag: k => { tag = k; render(); },
-  theme: k => { document.documentElement.dataset.theme = k; $('meta[name=theme-color]').content = k === 'dark' ? '#15110F' : '#F4F4F6'; ls.set('theme', k); render(); },
+  theme: k => { document.documentElement.dataset.theme = k; $('meta[name=theme-color]').content = k === 'dark' ? '#0E1512' : '#F3F6F4'; ls.set('theme', k); render(); },
   trips: () => {
     const td = now().d, all = Store.trips().sort((a, b) => a.start < b.start ? -1 : 1), row = t => `<button class="ex ${t.id === T().id ? 'on' : ''}" type="button" data-a="open" data-id="${t.id}"><span><b>${esc(t.name)}</b><small>${t.start.slice(0, 4)}년 ${range(t)}</small></span>${t.id === T().id ? '<b class="s14">보는 중</b>' : ''}</button>`;
     const a = all.filter(t => t.end >= td), b = all.filter(t => t.end < td).reverse();

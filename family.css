@@ -1,6 +1,6 @@
 /* 가족 여행 앱: 후쿠오카 앱 스타일(base.css) 위에 색과 새 부품만 얹는다 */
-:root{--b:#A3224F;--f:#A3224F;--bg:#F4F4F6;--op:#F6E3EA;--oa:#EBCBD7;--rd:#B3261E}
-:root[data-theme=dark]{--b:#FF9DB9;--f:#8E1D45;--bg:#15110F;--c:#231D20;--l:#3A3036;--nl:#3A3036;--op:#3A2530;--oa:#52303F;--t:#4A3841}
+:root{--b:#0B6B45;--f:#0B6B45;--bg:#F3F6F4;--op:#DFF0E7;--oa:#C5E2D3;--rd:#B3261E}
+:root[data-theme=dark]{--b:#74D6A8;--f:#0A5638;--bg:#0E1512;--c:#19231E;--l:#2B3932;--nl:#2B3932;--op:#1D3A2D;--oa:#28503D;--t:#33473D}
 body{font-size:16px}#nav button,.days small{font-size:13px}.days{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(58px,1fr);overflow-x:auto}
 .tname{display:flex;align-items:center;gap:8px;min-height:44px;font-size:28px;line-height:34px;font-weight:700}.tname:after{content:'';flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}
 .blue{border-radius:18px;gap:12px}.road{display:flex;align-items:center;gap:12px;font-size:24px;line-height:30px}.road i{position:relative;flex:1;height:30px;background:repeating-linear-gradient(90deg,#fff 0 12px,transparent 12px 22px) 0 24px/100% 4px no-repeat}.road svg{position:absolute;left:calc(50% - 26px);bottom:5px;width:52px;height:28px}
