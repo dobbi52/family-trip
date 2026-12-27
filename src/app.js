@@ -69,7 +69,7 @@ const head = (t, a, l) => `<header class="hd"><h1>${t}</h1>${a ? `<button class=
 const sorted = l => l.sort((x, y) => x.day - y.day || ((x.time || '99') < (y.time || '99') ? -1 : 1));
 const who = w => w || '담당 미정';
 const ck = x => `<div class="ck" data-k="${x.id}"><label><input type="checkbox" data-c="${x.id}" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label><button class="who" data-a="pkEdit" data-id="${x.id}" aria-label="${esc(x.text)} 고치기">${esc(who(x.who))}</button></div>`;
-const evRow = e => `<div class="tr" data-k="${e.id}"><button class="tb" data-a="evEdit" data-id="${e.id}"><span class="tm">${esc(e.time || '미정')}</span><i class="st ${esc(e.kind || '')}"></i><span class="tt">${esc(e.title)}${e.memo ? `<small>${esc(e.memo)}</small>` : ''}</span></button>${e.map ? mapA(e.map) : ''}</div>`;
+const evRow = (e, past) => `<div class="tr${past ? ' past' : ''}" data-k="${e.id}"><button class="tb" data-a="evEdit" data-id="${e.id}"><span class="tm">${esc(e.time || '미정')}</span><i class="st ${esc(e.kind || '')}"></i><span class="tt">${esc(e.title)}${e.memo ? `<small>${esc(e.memo)}</small>` : ''}</span></button>${e.map ? mapA(e.map) : ''}</div>`;
 const stay = h => `<div class="card ho" data-k="${h.id}"><div class="sb"><h2>${esc(h.name)}</h2><button class="txt" data-a="stEdit" data-id="${h.id}">고치기</button></div>${h.addr ? `<p>${esc(h.addr)}</p>` : ''}<div class="sb s14"><span><b>${esc(h.in || '미정')}</b> 체크인</span><span><b>${esc(h.out || '미정')}</b> 체크아웃</span></div>${h.tel ? `<p>전화 <a href="tel:${esc(h.tel.replace(/[^\d+]/g, ''))}">${esc(h.tel)}</a></p>` : ''}${h.memo ? `<p>${esc(h.memo)}</p>` : ''}<div class="two">${h.addr ? `<button data-a="stCopy" data-id="${h.id}">주소 복사</button>` : ''}${mapA(h.addr || h.name, '', '지도 열기')}</div></div>`;
 const stays = () => of('stay').map(stay).join('') + `<button class="add" data-a="stAdd">${of('stay').length ? '숙소 더 추가' : '숙소 추가'}</button>`;
 
@@ -77,19 +77,18 @@ function vHome() {
   const t = T(), n = now(), cd = diff(n.d, t.start), dur = cd >= 0 && cd < len();
   const next = sorted(of('event')).find(e => !dur || e.day > cd || (e.day === cd && (!e.time || e.time >= n.t)));
   const wi = dur ? cd : 0, wd = addDay(t.start, wi), f = cd < len() && wxAt(wi);
-  const left = of('pack').filter(x => !x.done);
   return `<header class="hd"><div><button class="tname" data-a="trips" aria-label="${esc(t.name)} 여행, 다른 여행 보기">${esc(t.name)} 여행</button><div class="sub">${range(t)}${t.people ? `, ${esc(t.people)}명` : ''}</div></div><div class="dd">${cd < 0 ? 'D-' + -cd : dur ? cd + 1 + '일째' : ''}</div></header>
   <section class="blue"><div class="road ${t.by === 'car' ? 'car' : ''}"><b>${esc(t.from || '집')}</b><i>${{ train: TRAIN, plane: PLANE }[t.by] || CAR}</i><b>${esc(t.name)}</b></div>
   ${cd >= len() ? '<div>즐거운 여행이었습니다. 기록은 그대로 남아 있습니다.</div>' : next ? `<div class="s14">${dur ? '다음 일정' : '첫 일정'}${dur && next.day === cd ? '' : ', ' + md(addDay(t.start, next.day))}</div><div class="nx"><b>${esc(next.time || '시간 미정')}</b><span>${esc(next.title)}</span></div>${next.map ? mapA(next.map, 'ybtn', '지도 열기') : ''}` : `<div class="s14">${dur ? '남은 일정이 없습니다.' : '아직 일정이 없습니다.'}</div><button class="ybtn" data-a="evAdd">일정 추가</button>`}
   ${f ? `<div class="s14">${md(wd)} 날씨 ${WX(f[0])}, ${f[2]}~${f[1]}도${f[3] == null ? '' : `, 비나 눈 올 확률 ${f[3]}%`}</div>` : ''}</section>
   <section><div class="sb h2r"><h2>숙소</h2></div>${stays()}</section>
-  <section><div class="sb h2r"><h2>아직 못 챙긴 것 ${left.length}개</h2><button class="txt" data-a="tab" data-id="pack">모두 보기</button></div><div class="card">${left.slice(0, 4).map(ck).join('') || '<p class="emp">모두 챙겼습니다.</p>'}</div></section>`;
+  <section><div class="sb h2r"><h2>${dur ? '오늘 일정' : '첫날 일정'} <span class="sub">${md(wd)}</span></h2><button class="txt" data-a="toDay" data-id="${wi}">모두 보기</button></div><div class="tl">${sorted(of('event').filter(e => e.day === wi)).map(e => evRow(e, dur && e.time && e.time < n.t && e !== next)).join('') || '<p class="emp">아직 비어 있습니다. 모두 보기를 눌러 넣어주세요.</p>'}</div></section>`;
 }
 function vPlan() {
   const t = T(), cd = diff(now().d, t.start); if (day === null || day >= len()) day = cd >= 0 && cd < len() ? cd : 0;
   const at = wxAt, f = at(day);
   return head('일정', 'evAdd', '일정 추가') + `<section><div class="days" role="group" aria-label="날짜">${Array.from({ length: len() }, (_, i) => { const d = dl(addDay(t.start, i)); return `<button data-a="day" data-id="${i}" aria-pressed="${i === day}"><b>${d.d}</b>${d.w}${at(i) ? `<small>${WX(at(i)[0])}</small>` : ''}</button>`; }).join('')}</div>${f ? `<p class="wx">${WX(f[0])}, ${f[2]}~${f[1]}도 <a target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo</a></p>` : ''}
-  <div class="tl">${sorted(of('event').filter(e => e.day === day)).map(evRow).join('') || '<p class="emp">이 날은 비어 있습니다. 직접 추가하거나 가고 싶은 곳에서 골라 넣으세요.</p>'}</div></section>
+  <div class="tl">${sorted(of('event').filter(e => e.day === day)).map(e => evRow(e)).join('') || '<p class="emp">이 날은 비어 있습니다. 직접 추가하거나 가고 싶은 곳에서 골라 넣으세요.</p>'}</div></section>
   <button class="yel" data-a="share">단톡방에 보낼 일정 복사</button>`;
 }
 function vPlaces() {
@@ -218,6 +217,7 @@ function shareText() {
 const go = h => { day = null; tag = 'all'; tab = 'home'; scrollTo(0, 0); if (T()) render(h || 'up'); else none(); };
 const A = {
   tab: k => { const ix = x => TABS.findIndex(t => t[0] === x), h = ix(k) > ix(tab) ? 'r' : 'l'; tab = k; scrollTo(0, 0); render(h); },
+  toDay: i => { day = Number(i); A.tab('plan'); },
   day: i => { const h = i > day ? 'dr' : 'dl'; day = Number(i); render(h); }, tag: k => { tag = k; render(); },
   theme: k => { document.documentElement.dataset.theme = k; $('meta[name=theme-color]').content = k === 'dark' ? '#15110F' : '#F4F4F6'; ls.set('theme', k); render(); },
   trips: () => {
@@ -245,13 +245,12 @@ const A = {
   share: () => { const t = shareText(); form({ title: '단톡방에 보낼 일정', body: `<textarea class="long" readonly aria-label="보낼 글">${esc(t)}</textarea>`, extra: navigator.share ? [['카카오톡 등으로 바로 보내기', () => navigator.share({ text: t }).catch(() => {})]] : [], save: () => copy(t, '복사했습니다. 단톡방에 붙여 넣으세요.'), ok: '복사하기' }); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) A[b.dataset.a](b.dataset.id); });
-// 준비물을 체크하면 표시가 먼저 움직이고, 홈에서는 챙긴 줄이 밀려 나간 뒤 다음 것이 올라온다.
+// 준비물을 체크하면 표시가 먼저 움직인 뒤에 화면을 맞춘다.
 document.addEventListener('change', e => {
   const i = e.target.dataset.c, row = e.target.closest('.ck'); if (!i || !row) return;
   row.classList.remove('pop'); void row.offsetWidth; row.classList.add('pop');
   const t = Date.now(); busy = t; Store.upd(i, { done: e.target.checked });
-  const end = () => { if (busy === t) { busy = 0; render(); } };
-  if (tab === 'home' && e.target.checked && !calm.matches) setTimeout(() => { if (row.isConnected) row.animate([{}, { opacity: 0, transform: 'translateX(40px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }); setTimeout(end, 200); }, 380); else setTimeout(end, 320);
+  setTimeout(() => { if (busy === t) { busy = 0; render(); } }, 320);
 });
 // 일정 화면은 옆으로 밀어 날짜를 넘길 수 있다.
 let sw = null;

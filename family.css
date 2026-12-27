@@ -21,3 +21,4 @@ dialog textarea.long{min-height:240px;margin-top:8px;font-size:15px;line-height:
 body.open #main,body.open #nav{animation:show .3s}@keyframes show{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){*,:before,:after,::backdrop{animation:none!important;transition:none!important}}
 .tm{width:54px}.tr:before{left:62px}.days{margin:-4px -4px 6px;padding:4px}
+.past .tt,.past .tm{color:var(--g)}.past .st{opacity:.45}h2 .sub{font-weight:400;margin-left:4px}
