@@ -93,7 +93,7 @@ function vPlan() {
   const at = wxAt, f = at(day), evs = sorted(of('event').filter(e => e.day === day)), stops = stopsOf(evs), off = evs.filter(e => !e.pos);
   return head('일정', 'evAdd', '일정 추가') + `<section><div class="days" role="group" aria-label="날짜">${Array.from({ length: len() }, (_, i) => { const d = dl(addDay(t.start, i)); return `<button data-a="day" data-id="${i}" aria-pressed="${i === day}"><b>${d.d}</b>${d.w}${at(i) ? `<small>${WX(at(i)[0])}</small>` : ''}</button>`; }).join('')}</div>${f ? `<p class="wx">${WX(f[0])}, ${f[2]}~${f[1]}도 <a target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo</a></p>` : ''}
   <div class="tl">${evs.map(e => evRow(e, 0, stops.findIndex(s => s.id === e.id) + 1)).join('') || '<p class="emp">이 날은 비어 있습니다. 직접 추가하거나 가고 싶은 곳에서 골라 넣으세요.</p>'}</div></section>
-  ${evs.length ? `<section><h2>동선</h2>${stops.length ? `<div id="mp" class="mp" data-p="${esc(JSON.stringify(stops))}"></div>` : ''}${off.length ? `<p class="note">${stops.length ? '지도에 없는 일정입니다. ' : ''}누르면 지도에 위치를 찍을 수 있습니다.</p><div class="offs">${off.map(e => `<button data-a="evEdit" data-id="${e.id}">${esc(e.title)}</button>`).join('')}</div>` : ''}</section>` : ''}
+  ${evs.length ? `<section><h2>동선</h2>${stops.length ? `<div id="mp" class="mp" data-p="${esc(JSON.stringify(stops))}"><button class="mpb" data-a="mapBig">크게 보기</button></div>` : ''}${off.length ? `<p class="note">${stops.length ? '지도에 없는 일정입니다. ' : ''}누르면 지도에 위치를 찍을 수 있습니다.</p><div class="offs">${off.map(e => `<button data-a="evEdit" data-id="${e.id}">${esc(e.title)}</button>`).join('')}</div>` : ''}</section>` : ''}
   <button class="yel" data-a="share">단톡방에 보낼 일정 복사</button>`;
 }
 function vPlaces() {
@@ -162,18 +162,20 @@ const toUrl = s => T().abroad ? `https://www.google.com/maps/dir/?api=1&destinat
 const pin = (t, on) => L.divIcon({ className: 'pin' + (on ? ' on' : ''), html: `<b>${t}</b>`, iconSize: null });
 // 지도 그림은 어느 사이트에서 쓰는지 알려야 받을 수 있다. 주소의 열쇠(# 뒤)는 보내지지 않는다.
 const tiles = m => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
+const fitMap = () => { mp.closePopup(); mp.fitBounds(L.latLngBounds(JSON.parse(mpWas).map(s => s.p)), { padding: [34, 34], maxZoom: 16, animate: false }); };
+// 작은 지도에서 손가락 하나는 화면을 내리는 데 쓴다. 크게 보면 손가락 하나로 지도를 움직인다.
+const drag = big => { mp.dragging[big || !matchMedia('(pointer:coarse)').matches ? 'enable' : 'disable'](); };
 let mp = null, mpBox = null, mpLay = null, mpWas = '';
 function drawMap() {
-  const at = $('#mp'); if (!at) return;
+  if (!D.open) unlock(); const at = $('#mp'); if (!at) return;
   if (!mp) {
     mpBox = document.createElement('div'); mpBox.className = 'mpi'; at.append(mpBox);
-    // 손가락 하나는 화면을 내리는 데 쓰고, 지도는 두 손가락으로 움직인다.
-    mp = L.map(mpBox, { dragging: !matchMedia('(pointer:coarse)').matches, scrollWheelZoom: false, zoomSnap: .25, attributionControl: false }); L.control.attribution({ prefix: false }).addTo(mp); tiles(mp); mpLay = L.layerGroup().addTo(mp);
+    mp = L.map(mpBox, { scrollWheelZoom: false, zoomSnap: .25, attributionControl: false }); L.control.attribution({ prefix: false }).addTo(mp); tiles(mp); mpLay = L.layerGroup().addTo(mp);
   } else at.append(mpBox);
-  mp.invalidateSize(false); if (mpWas === at.dataset.p) return; mpWas = at.dataset.p;
+  drag(false); mp.invalidateSize(false); if (mpWas === at.dataset.p) return fitMap(); mpWas = at.dataset.p;
   const l = JSON.parse(mpWas), g = [];
   l.forEach((s, i) => { const o = g.find(x => mp.distance(x.p, s.p) < 15); o ? (o.i.push(i + 1), o.l.push(s)) : g.push({ p: s.p, i: [i + 1], l: [s] }); });
-  mp.closePopup(); mpLay.clearLayers(); mp.fitBounds(L.latLngBounds(l.map(s => s.p)), { padding: [34, 34], maxZoom: 16, animate: false });
+  mp.closePopup(); mpLay.clearLayers(); fitMap();
   for (const [c, w] of [['#fff', 7], ['#0B6B45', 3.5]]) L.polyline(l.map(s => s.p), { color: c, weight: w, interactive: false }).addTo(mpLay);
   for (const o of g) L.marker(o.p, { icon: pin(o.i.join('·')), title: o.l.map(s => s.n).join(', ') }).addTo(mpLay).bindPopup(o.l.map(s => `<b>${esc(s.t)} ${esc(s.n)}</b>`).join('<br>') + `<br><a target="_blank" rel="noopener" href="${esc(toUrl(o.l[0]))}">길찾기</a>`, { closeButton: false, offset: [0, -8] });
 }
@@ -188,7 +190,7 @@ function pickMap() {
   const set = (p, go) => { p = p && p.map(x => Math.round(x * 1e5) / 1e5); inp.value = p ? JSON.stringify(p) : ''; k?.remove(); k = p && L.marker(p, { icon: pin('', 1) }).addTo(m); if (go) m.setView(p, 16); clr.hidden = !p; say.textContent = p ? '위치를 찍었습니다. 다른 곳을 누르면 옮겨집니다.' : '지도를 누르면 그 자리에 찍힙니다.'; };
   set(has); m.on('click', e => set([e.latlng.lat, e.latlng.lng])); clr.onclick = () => set(null);
   const q = D.querySelector('.pkq'), find = async () => {
-    const v = q.value.trim(); if (!v) return; say.textContent = '찾는 중입니다.';
+    const v = q.value.trim(), ll = v.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/); if (!v) return; if (ll && Math.abs(ll[1]) <= 90) return set([Number(ll[1]), Number(ll[2])], 1); say.textContent = '찾는 중입니다.';
     try {
       const b = c ? `&viewbox=${c[1] - .4},${c[0] + .4},${c[1] + .4},${c[0] - .4}` : '', r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ko' + (T().abroad ? '' : '&countrycodes=kr') + b + '&q=' + encodeURIComponent(v), { referrerPolicy: 'strict-origin-when-cross-origin' });
       if (!r.ok) throw r.status; const x = (await r.json())[0]; if (pk !== m) return;
@@ -289,6 +291,7 @@ const A = {
   bkAdd: () => form({ title: '예약 추가', fields: bkF, save: r => Store.add({ type: 'booking', ...r }) }), bkEdit: i => edit(i, '예약 고치기', bkF),
   exAdd: () => form({ title: '쓴 돈 적기', fields: exF(), check: r => r.cur && r.cur !== 'KRW' ? need() : '', save: r => Store.add({ type: 'expense', ...r, rate: rateOf() }) }), exEdit: i => edit(i, '쓴 돈 고치기', exF(byId(i))),
   rate: () => form({ title: '환율', fields: [{ k: 'rate', l: `${CUR[T().money][1]}${CUR[T().money][0]}은 몇 원인가요`, t: 'number', r: 1 }], val: { rate: rateOf() ? Math.round(rateOf() * 100) / 100 : '' }, save: r => Store.updTrip(r) }),
+  mapBig: () => { const m = $('#mp'), on = m.classList.toggle('full'); m.querySelector('.mpb').textContent = on ? '닫기' : '크게 보기'; on ? lock() : unlock(); drag(on); mp.invalidateSize(false); fitMap(); },
   invite: () => copy(link(), '주소를 복사했습니다. 아내분에게만 보내주세요.'),
   share: () => { const t = shareText(); form({ title: '단톡방에 보낼 일정', body: `<textarea class="long" readonly aria-label="보낼 글">${esc(t)}</textarea>`, extra: navigator.share ? [['카카오톡 등으로 바로 보내기', () => navigator.share({ text: t }).catch(() => {})]] : [], save: () => copy(t, '복사했습니다. 단톡방에 붙여 넣으세요.'), ok: '복사하기' }); }
 };
