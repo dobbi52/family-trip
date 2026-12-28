@@ -356,6 +356,9 @@ document.addEventListener('change', e => {
   const t = Date.now(); busy = t; Store.upd(i, { done: e.target.checked, doneAt: e.target.checked ? t : 0 });
   setTimeout(() => { if (busy === t) { busy = 0; render(); } }, 320);
 });
+// 화면 자체는 확대되지 않게 한다. 아이폰은 viewport 설정만으로 막히지 않는다. 지도 안의 두 손가락 확대는 지도가 직접 처리한다.
+for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest('.mp,.pk') && e.cancelable) e.preventDefault(); }, { passive: false });
 // 일정 화면은 옆으로 밀어 날짜를 넘길 수 있다.
 let sw = null;
 $('#main').addEventListener('touchstart', e => { sw = tab === 'plan' && e.touches.length === 1 && !e.target.closest('.days,.mp') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });

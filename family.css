@@ -10,7 +10,7 @@ body{font-size:16px}#nav button,.days small{font-size:13px}.days{grid-template-c
 .ex.on b{color:var(--b)}.exm{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--g)}
 .add{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:1.5px dashed var(--ib);border-radius:14px;color:var(--b);font-weight:700}
 .ho+.ho,.ho+.add{margin-top:10px}.ho p{user-select:text}.catb{height:8px;border-radius:4px;background:var(--l);margin-bottom:10px}.catb i{display:block;height:100%;border-radius:4px;background:var(--b)}
-dialog textarea.long{min-height:240px;margin-top:8px;font-size:15px;line-height:1.5}
+dialog textarea.long{min-height:240px;margin-top:8px;font-size:16px;line-height:1.5}
 /* 움직임 */
 .car svg{animation:none}.go .car svg{animation:drive .9s .1s cubic-bezier(.2,.7,.2,1) backwards}.go .road i{animation:lane .9s .1s cubic-bezier(.2,.7,.2,1) backwards}@keyframes lane{from{background-position:-88px 24px}}
 .go.up>*{--yy:18px;animation:in .38s cubic-bezier(.2,.7,.2,1) backwards}.go .catb i{transform-origin:left;animation:draw .6s .2s cubic-bezier(.2,.7,.2,1) backwards}
@@ -43,3 +43,5 @@ body.open #main,body.open #nav{animation:show .3s}@keyframes show{from{opacity:0
 .kp b{display:block}.kp.tap,.kp.on{display:flex;padding:8px}.kp.tap b,.kp.on b{display:flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border:2.5px solid #fff;border-radius:14px;background:#0B6B45;color:#fff;font-size:14px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.4)}.kp.on b{background:#FFC629}
 .kp.pop{max-width:250px;margin-bottom:0;padding:12px 14px 4px;border-radius:12px;background:#fff;color:#12202E;font-size:14px;line-height:1.45;white-space:normal;box-shadow:0 2px 12px rgba(0,0,0,.35);transform:translateY(calc(-50% - 22px))}.kp.pop span{display:block;color:#4A5B6B;font-size:13px}.kp.pop div{display:flex;gap:18px}.kp.pop a,.kp.pop button{display:flex;align-items:center;min-height:44px;color:#0B6B45;font-weight:700;text-decoration:none;white-space:nowrap}
 .mp:not(.mbig) .mpi{pointer-events:none}.mp:not(.mbig) .kp,.mp:not(.mbig) .pin{pointer-events:auto}
+/* 화면 확대 막기 */
+html,body,dialog{touch-action:pan-x pan-y}button,a,label,input{touch-action:manipulation}
