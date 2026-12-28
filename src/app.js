@@ -76,7 +76,7 @@ const head = (t, a, l) => `<header class="hd"><h1>${t}</h1>${a ? `<button class=
 const sorted = l => l.sort((x, y) => x.day - y.day || ((x.time || '99') < (y.time || '99') ? -1 : 1));
 const who = w => w || '담당 미정';
 const ck = x => `<div class="ck" data-k="${x.id}"><label><input type="checkbox" data-c="${x.id}" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label><button class="who" data-a="pkEdit" data-id="${x.id}" aria-label="${esc(x.text)} 고치기">${esc(who(x.who))}</button></div>`;
-const evRow = (e, past, n) => `<div class="tr${past ? ' past' : ''}" data-k="${e.id}"><button class="tb" data-a="evEdit" data-id="${e.id}"><span class="tm">${esc(e.time || '미정')}</span><i class="st ${esc(e.kind || '')}${n ? ' no' : ''}">${n || ''}</i><span class="tt">${esc(e.title)}${e.memo ? `<small>${esc(e.memo)}</small>` : ''}</span></button>${e.map ? mapA(e.map) : ''}</div>`;
+const evRow = (e, past, n) => `<div class="tr${past ? ' past' : ''}" data-k="${e.id}"><button class="tb" data-a="evEdit" data-id="${e.id}"><span class="tm">${esc(e.time || '미정')}</span><i class="st ${esc(e.kind || '')}${n ? ' no' : ''}">${n || ''}</i><span class="tt">${esc(e.title)}${e.memo ? `<small>${esc(e.memo)}</small>` : ''}</span></button>${e.map && !e.hide ? mapA(e.map) : ''}</div>`;
 const stay = (h, home) => `<div class="card ho" data-k="${h.id}"><div class="sb"><h2>${esc(h.name)}</h2><button class="txt" data-a="stEdit" data-id="${h.id}">고치기</button></div>${h.addr ? `<p>${esc(h.addr)}</p>` : ''}<div class="sb s14"><span><b>${esc(h.in || '미정')}</b> 체크인</span><span><b>${esc(h.out || '미정')}</b> 체크아웃</span></div>${h.tel ? `<p>전화 <a href="tel:${esc(h.tel.replace(/[^\d+]/g, ''))}">${esc(h.tel)}</a></p>` : ''}${h.memo ? `<p>${esc(h.memo)}</p>` : ''}${home ? '' : `<div class="two">${h.addr ? `<button data-a="stCopy" data-id="${h.id}">주소 복사</button>` : ''}${mapA(h.addr || h.name, '', '지도 열기')}</div>`}</div>`;
 const stays = home => of('stay').map(h => stay(h, home)).join('') + (home && of('stay').length ? '' : `<button class="add" data-a="stAdd">${of('stay').length ? '숙소 더 추가' : '숙소 추가'}</button>`);
 
@@ -92,11 +92,11 @@ function vHome() {
 }
 function vPlan() {
   const t = T(), cd = diff(now().d, t.start); if (day === null || day >= len()) day = cd >= 0 && cd < len() ? cd : 0;
-  const at = wxAt, f = at(day), evs = sorted(of('event').filter(e => e.day === day)), stops = stopsOf(evs), busyK = useK() && evs.length && (!KM.K || asking > 0), off = busyK ? [] : evs.filter(e => !spot(e));
-  if (useK() && evs.length && !KM.K) KM.load().then(() => render());
+  const at = wxAt, f = at(day), evs = sorted(of('event').filter(e => e.day === day)), onMap = evs.filter(e => !e.hide), stops = stopsOf(onMap), busyK = useK() && onMap.length && (!KM.K || asking > 0), off = busyK ? [] : onMap.filter(e => !spot(e));
+  if (useK() && onMap.length && !KM.K) KM.load().then(() => render());
   return head('일정', 'evAdd', '일정 추가') + `<section><div class="days" role="group" aria-label="날짜">${Array.from({ length: len() }, (_, i) => { const d = dl(addDay(t.start, i)); return `<button data-a="day" data-id="${i}" aria-pressed="${i === day}"><b>${d.d}</b>${d.w}${at(i) ? `<small>${WX(at(i)[0])}</small>` : ''}</button>`; }).join('')}</div>${f ? `<p class="wx">${WX(f[0])}, ${f[2]}~${f[1]}도 <a target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo</a></p>` : ''}
   <div class="tl">${evs.map(e => evRow(e, 0, stops.findIndex(s => s.id === e.id) + 1)).join('') || '<p class="emp">이 날은 비어 있습니다. 직접 추가하거나 가고 싶은 곳에서 골라 넣으세요.</p>'}</div></section>
-  ${evs.length ? `<section><h2>동선</h2>${stops.length && !busyK ? `<div id="mp" class="mp" data-p="${esc(JSON.stringify([!!useK(), stops]))}"><button class="mpb" data-a="mapBig">크게 보기</button></div>` : ''}${busyK ? '<p class="note mpw" role="status">지도에서 장소를 찾는 중입니다.</p>' : ''}${off.length ? `<p class="note">${useK() ? '장소를 찾지 못한 일정입니다. 누르면 이름을 고치거나 위치를 찍을 수 있습니다.' : (stops.length ? '지도에 없는 일정입니다. ' : '') + '누르면 지도에 위치를 찍을 수 있습니다.'}</p><div class="offs">${off.map(e => `<button data-a="evEdit" data-id="${e.id}">${esc(e.title)}</button>`).join('')}</div>` : ''}</section>` : ''}
+  ${onMap.length ? `<section><h2>동선</h2>${stops.length && !busyK ? `<div id="mp" class="mp" data-p="${esc(JSON.stringify([!!useK(), stops]))}"><button class="mpb" data-a="mapBig">크게 보기</button></div>` : ''}${busyK ? '<p class="note mpw" role="status">지도에서 장소를 찾는 중입니다.</p>' : ''}${off.length ? `<p class="note">${useK() ? '장소를 찾지 못한 일정입니다. 누르면 이름을 고치거나, 지도에서 뺄 수 있습니다.' : (stops.length ? '지도에 없는 일정입니다. ' : '') + '누르면 지도에 위치를 찍을 수 있습니다.'}</p><div class="offs">${off.map(e => `<button data-a="evEdit" data-id="${e.id}">${esc(e.title)}</button>`).join('')}</div>` : ''}</section>` : ''}
   <button class="yel" data-a="share">단톡방에 보낼 일정 복사</button>`;
 }
 function vPlaces() {
@@ -172,14 +172,14 @@ function look(e) {
   seek(k).then(r => found.set(id, r), x => { console.error(x); found.set(id, null); }).then(() => { if (!--asking && !D.open) render(); });
   return undefined;
 }
-const spot = e => e.pos ? { p: e.pos } : useK() ? look(e) : null;
+const spot = e => e.hide ? null : e.pos ? { p: e.pos } : useK() ? look(e) : null;
 const stopsOf = l => l.map(e => [e, spot(e)]).filter(x => x[1]).map(([e, s]) => ({ id: e.id, t: e.time || '', n: e.title, p: s.p, at: s.n || '', kid: s.id || '' }));
 const toUrl = s => s.kid ? 'https://map.kakao.com/link/to/' + s.kid : T().abroad ? `https://www.google.com/maps/dir/?api=1&destination=${s.p}` : `https://map.kakao.com/link/to/${encodeURIComponent(s.n.replace(/[,/]/g, ' '))},${s.p}`;
 const pin = (t, on) => L.divIcon({ className: 'pin' + (on ? ' on' : ''), html: `<b>${t}</b>`, iconSize: null });
 // 지도 그림은 어느 사이트에서 쓰는지 알려야 받을 수 있다. 주소의 열쇠(# 뒤)는 보내지지 않는다.
 const tiles = m => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
 // 카카오맵 쪽
-const chip = (o, on) => ({ no: o.i.join('·'), name: KM.brief(o.l[0].n) + (o.l.length > 1 ? ` 외 ${o.l.length - 1}곳` : ''), on });
+const chip = (o, on) => ({ no: o.i.join('·'), name: KM.brief(o.l[0].n) + (o.l.length > 1 ? ` 외 ${o.l.length - 1}곳` : ''), on, dot: () => o.dot?.() });
 // 이름이 가리면 안 되는 자리: 크게 보기 단추, 확대 단추, 지도 회사 표시
 const walls = (W, H) => [[W - 112, 0, W, 56], [0, H - 26, W, H], ...($('#mp')?.classList.contains('mbig') ? [[0, 0, 46, 200], [0, H - 110, 60, H]] : [])];
 let kmG = [], kmTag = null, kmZoom = null, km = null, kmBox = null, kmLay = [], kmWas = '', kmL = [], kmPop = null;
@@ -196,7 +196,7 @@ function drawK(at, l) {
   for (const [c, n] of [['#fff', 7], ['#0B6B45', 3.5]]) kmLay.push(new KM.K.Polyline({ map: km, path: l.map(s => KM.LL(s.p)), strokeWeight: n, strokeColor: c, strokeOpacity: 1, strokeStyle: 'solid' }));
   const g = []; l.forEach((s, i) => { const o = g.find(x => near15(x.p, s.p)); o ? (o.i.push(i + 1), o.l.push(s)) : g.push({ p: s.p, i: [i + 1], l: [s] }); });
   for (const o of g) {
-    const { e, o: ov } = KM.pin(km, o.p, `<b>${o.i.join('·')}</b>`, 'tap'); e.setAttribute('aria-label', o.l.map(s => s.n).join(', ')); kmLay.push(ov); o.on = () => e.onclick();
+    const { e, o: ov } = KM.pin(km, o.p, `<b>${o.i.join('·')}</b>`, 'tap'); e.setAttribute('aria-label', o.l.map(s => s.n).join(', ')); kmLay.push(ov); o.on = () => e.onclick(); o.dot = () => e;
     e.onclick = v => { v?.stopPropagation(); kPop(null); const s = o.l[0], x = KM.pin(km, o.p, o.l.map(s => `<b>${esc(s.t)} ${esc(s.n)}</b>`).join('') + (s.at && s.at !== s.n ? `<span>${esc(s.at)}</span>` : '') + `<div><a target="_blank" rel="noopener" href="${esc(toUrl(s))}">길찾기</a><button type="button">위치 고치기</button></div>`, 'pop', 9); kPop(x.o); x.e.querySelector('button').onclick = v => { v.stopPropagation(); A.evEdit(s.id); }; km.panTo(KM.LL(o.p)); };
   }
   kmG = g; tagK(at); kFit();
@@ -219,7 +219,7 @@ function drawMap() {
   l.forEach((s, i) => { const o = g.find(x => mp.distance(x.p, s.p) < 15); o ? (o.i.push(i + 1), o.l.push(s)) : g.push({ p: s.p, i: [i + 1], l: [s] }); });
   mp.closePopup(); mpLay.clearLayers();
   for (const [c, w] of [['#fff', 7], ['#0B6B45', 3.5]]) L.polyline(l.map(s => s.p), { color: c, weight: w, interactive: false }).addTo(mpLay);
-  for (const o of g) { const k = L.marker(o.p, { icon: pin(o.i.join('·')), title: o.l.map(s => s.n).join(', ') }).addTo(mpLay).bindPopup(o.l.map(s => `<b>${esc(s.t)} ${esc(s.n)}</b>`).join('<br>') + `<br><a target="_blank" rel="noopener" href="${esc(toUrl(o.l[0]))}">길찾기</a>`, { closeButton: false, offset: [0, -8], autoPanPaddingTopLeft: [10, 60] }); o.on = () => k.openPopup(); }
+  for (const o of g) { const k = L.marker(o.p, { icon: pin(o.i.join('·')), title: o.l.map(s => s.n).join(', ') }).addTo(mpLay).bindPopup(o.l.map(s => `<b>${esc(s.t)} ${esc(s.n)}</b>`).join('<br>') + `<br><a target="_blank" rel="noopener" href="${esc(toUrl(o.l[0]))}">길찾기</a>`, { closeButton: false, offset: [0, -8], autoPanPaddingTopLeft: [10, 60] }); o.on = () => k.openPopup(); o.dot = () => k.getElement()?.firstChild; }
   mpG = g; tagL(at); fitMap();
 }
 // 일정 입력 창의 위치 찍기
@@ -244,7 +244,7 @@ async function pickK(box) {
   if (inp.value) { const p = JSON.parse(inp.value); own(p); m.setLevel(4); m.setCenter(KM.LL(p)); } else run();
 }
 function pickMap() {
-  pk?.remove(); pk = null; const box = D.querySelector('.pk'); if (!box) return; if (D.querySelector('.pkr.k')) return pickK(box);
+  pk?.remove(); pk = null; const box = D.querySelector('.pk'); if (!box) return; const no = !!D.querySelector('input[name=hide]:checked'); D.querySelector('.mapf').hidden = no; box.innerHTML = ''; if (no) return; if (D.querySelector('.pkr.k')) return pickK(box);
   const inp = D.querySelector('input[name=pos]'), say = D.querySelector('.pks'), clr = D.querySelector('.pkx'), has = inp.value ? JSON.parse(inp.value) : null, c = has || near();
   const m = pk = L.map(box, { attributionControl: false, zoomControl: true }); L.control.attribution({ prefix: false }).addTo(m); tiles(m); m.setView(c || [36.3, 127.8], has ? 16 : c ? 13 : 7);
   let k = null;
@@ -268,9 +268,10 @@ function form(o) {
   D.innerHTML = `<form novalidate><h2 tabindex="-1" autofocus>${esc(o.title)}</h2>${o.body || ''}${F.fields.map(f => {
     const id = 'f_' + f.k, x = v[f.k] ?? f.def ?? '';
     if (f.t === 'pick' || f.t === 'multi') return `<fieldset data-k="${f.k}"><legend>${f.l}</legend><div class="opts">${f.o.map(([k, t]) => `<label><input type="${f.t === 'multi' ? 'checkbox' : 'radio'}" name="${f.k}" value="${esc(k)}" ${(f.t === 'multi' ? x.includes(k) : String(x) === String(k)) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></fieldset>`;
+    if (f.t === 'check') return `<label class="ckf"><input type="checkbox" name="${f.k}" value="1" ${x ? 'checked' : ''}><span>${f.l}</span></label>`;
     if (f.t === 'hid') return `<input type="hidden" name="${f.k}" value="${x ? esc(JSON.stringify(x)) : ''}">`;
-    if (f.t === 'find') return `<label class="fl" for="${id}">${f.l}</label><div class="pkr k"><input id="${id}" name="${f.k}" class="pkq" type="text" maxlength="100" value="${esc(x)}" placeholder="${esc(f.p)}" autocomplete="off" enterkeyhint="search"><button class="pkf" type="button">찾기</button></div><div class="pk"></div><div class="sb"><p class="note pks" role="status"></p><button class="txt pkx" type="button" hidden>찍은 위치 빼기</button></div>`;
-    if (f.t === 'pos') return `<label class="fl" for="${id}">${f.l}</label><div class="pkr"><input id="${id}" class="pkq" type="text" maxlength="100" placeholder="${esc(f.p)}" autocomplete="off" enterkeyhint="search"><button class="pkf" type="button">찾기</button></div><input type="hidden" name="${f.k}" value="${x ? esc(JSON.stringify(x)) : ''}"><div class="pk"></div><div class="sb"><p class="note pks" role="status"></p><button class="txt pkx" type="button" hidden>위치 빼기</button></div>`;
+    if (f.t === 'find') return `<div class="mapf"><label class="fl" for="${id}">${f.l}</label><div class="pkr k"><input id="${id}" name="${f.k}" class="pkq" type="text" maxlength="100" value="${esc(x)}" placeholder="${esc(f.p)}" autocomplete="off" enterkeyhint="search"><button class="pkf" type="button">찾기</button></div><div class="pk"></div><div class="sb"><p class="note pks" role="status"></p><button class="txt pkx" type="button" hidden>찍은 위치 빼기</button></div></div>`;
+    if (f.t === 'pos') return `<div class="mapf"><label class="fl" for="${id}">${f.l}</label><div class="pkr"><input id="${id}" class="pkq" type="text" maxlength="100" placeholder="${esc(f.p)}" autocomplete="off" enterkeyhint="search"><button class="pkf" type="button">찾기</button></div><input type="hidden" name="${f.k}" value="${x ? esc(JSON.stringify(x)) : ''}"><div class="pk"></div><div class="sb"><p class="note pks" role="status"></p><button class="txt pkx" type="button" hidden>위치 빼기</button></div></div>`;
     return `<label class="fl" for="${id}">${f.l}</label><input id="${id}" name="${f.k}" type="${f.t === 'number' ? 'text' : f.t || 'text'}" ${f.t === 'number' ? 'inputmode="decimal" data-num' : 'maxlength="300"'} value="${esc(f.t === 'number' && x ? Number(x).toLocaleString('ko-KR') : x)}" placeholder="${esc(f.p || '')}" autocomplete="off">`;
   }).join('')}<p class="err" role="alert"></p>${o.save ? `<button class="yel" type="submit">${o.ok || '저장'}</button>` : ''}${(o.extra || []).map((e, i) => `<button class="sec" type="button" data-f="${i}">${e[0]}</button>`).join('')}${o.del ? '<button class="red" type="button" data-f="del">지우기</button>' : ''}<button class="sec" type="button" data-f="x">닫기</button></form>`;
   if (D.open) { if (!calm.matches) D.firstChild.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE }); D.querySelector('h2').focus(); } else { lock(); fit(); D.showModal(); }
@@ -286,7 +287,7 @@ const shut = () => { D.close(); unlock(); };
 D.addEventListener('close', () => { if (!D.open) { unlock(); pk?.remove(); pk = null; } });
 D.addEventListener('touchmove', e => { if (e.touches.length === 1 && !e.target.closest('textarea') && !e.target.closest('.pk') && (!e.target.closest('form') || D.scrollHeight <= D.clientHeight + 1)) e.preventDefault(); }, { passive: false });
 const showMoney = () => { const m = D.querySelector('[data-k=money]'); if (m) m.hidden = !D.querySelector('input[name=abroad]:checked')?.value; };
-D.addEventListener('change', showMoney);
+D.addEventListener('change', e => { showMoney(); if (e.target.name === 'hide') pickMap(); });
 D.addEventListener('input', e => { const i = e.target; if (!i.matches('[data-num]') || e.isComposing) return; const [a, b] = i.value.replace(/[^\d.]/g, '').split('.'); const tail = i.value.slice(i.selectionStart ?? 1e9).replace(/[^\d.]/g, '').length; i.value = a.replace(/^0+(?=\d)/, '').slice(0, 12).replace(/\B(?=(\d{3})+$)/g, ',') + (b === undefined ? '' : '.' + b.slice(0, 2)); let p = i.value.length, n = tail; while (p > 0 && n > 0) if (/[\d.]/.test(i.value[--p])) n--; if (i.value[p - 1] === ',') p--; i.setSelectionRange(p, p); });
 D.addEventListener('submit', e => {
   e.preventDefault(); const d = new FormData(e.target), r = {}, bad = m => { D.querySelector('.err').textContent = m; };
@@ -308,7 +309,7 @@ D.addEventListener('click', e => {
 async function copy(t, ok) { try { await navigator.clipboard.writeText(t); toast(ok); return true; } catch { toast('복사가 막혀 있습니다. 글을 길게 눌러 복사하세요.'); return false; } }
 
 const dayF = () => ({ k: 'day', l: '날짜', t: 'pick', def: day ?? 0, o: Array.from({ length: len() }, (_, i) => { const d = dl(addDay(T().start, i)); return [i, `${d.d}일(${d.w})`]; }) });
-const evF = () => [{ k: 'title', l: '할 일이나 장소', r: 1 }, { k: 'kind', l: '종류', t: 'pick', def: 'see', o: EK }, dayF(), { k: 'time', l: '시간 (비워도 됩니다)', t: 'time' }, { k: 'memo', l: '메모' }, ...(useK() ? [{ k: 'map', l: '지도에서 찾을 이름', t: 'find', p: '비워두면 제목으로 찾습니다' }, { k: 'pos', t: 'hid' }] : [{ k: 'map', l: '지도에서 찾을 이름', p: '비워두면 지도 버튼이 없습니다' }, { k: 'pos', l: '지도에 찍을 위치', t: 'pos', p: '장소 이름이나 주소' }])];
+const evF = () => [{ k: 'title', l: '할 일이나 장소', r: 1 }, { k: 'kind', l: '종류', t: 'pick', def: 'see', o: EK }, dayF(), { k: 'time', l: '시간 (비워도 됩니다)', t: 'time' }, { k: 'memo', l: '메모' }, { k: 'hide', l: '지도에 넣지 않기', t: 'check' }, ...(useK() ? [{ k: 'map', l: '지도에서 찾을 이름', t: 'find', p: '비워두면 제목으로 찾습니다' }, { k: 'pos', t: 'hid' }] : [{ k: 'map', l: '지도에서 찾을 이름', p: '비워두면 지도 버튼이 없습니다' }, { k: 'pos', l: '지도에 찍을 위치', t: 'pos', p: '장소 이름이나 주소' }])];
 const evS = r => ({ ...r, day: Number(r.day), ...(r.pos ? { pos: JSON.parse(r.pos) } : {}) });
 const plF = [{ k: 'name', l: '이름', r: 1, p: '지도에 나오는 이름' }, { k: 'kind', l: '종류', t: 'pick', def: '볼거리', o: pairs(PK) }, { k: 'tags', l: '표시', t: 'multi', def: [], o: TAGS }, { k: 'url', l: '링크', p: 'https://' }, { k: 'memo', l: '메모', p: '쉬는 날, 예약 여부' }];
 const pkF = [{ k: 'text', l: '준비물', r: 1 }, { k: 'group', l: '누구 것', t: 'pick', def: 'baby', o: [['baby', '아기 것'], ['all', '함께 쓸 것']] }, { k: 'who', l: '담당', t: 'pick', def: '', o: [['', '미정'], ...PEOPLE] }, { k: 'keep', l: '다음 여행에도 넣기', t: 'pick', def: '1', o: [['1', '네'], ['', '이번만']] }];
