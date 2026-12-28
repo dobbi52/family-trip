@@ -1,6 +1,7 @@
 import { Store, back, connect } from './store.js';
 import L from 'leaflet';
 import * as KM from './kakao.js';
+import { layer } from './labels.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k) { try { return localStorage.getItem('ft_' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('ft_' + k, v); } catch {} } };
@@ -178,39 +179,48 @@ const pin = (t, on) => L.divIcon({ className: 'pin' + (on ? ' on' : ''), html: `
 // 지도 그림은 어느 사이트에서 쓰는지 알려야 받을 수 있다. 주소의 열쇠(# 뒤)는 보내지지 않는다.
 const tiles = m => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
 // 카카오맵 쪽
-let kmZoom = null, km = null, kmBox = null, kmLay = [], kmWas = '', kmL = [], kmPop = null;
-const kFit = () => { kmPop?.setMap(null); kmPop = null; const b = new KM.K.LatLngBounds(); kmL.forEach(s => b.extend(KM.LL(s.p))); km.relayout(); km.setBounds(b, 56, 26, 34, 26); if (km.getLevel() < 4) { km.setLevel(4); km.setCenter(KM.LL(kmL.length === 1 ? kmL[0].p : [kmL.reduce((a, s) => a + s.p[0], 0) / kmL.length, kmL.reduce((a, s) => a + s.p[1], 0) / kmL.length])); } };
+const chip = (o, on) => ({ no: o.i.join('·'), name: KM.brief(o.l[0].n) + (o.l.length > 1 ? ` 외 ${o.l.length - 1}곳` : ''), on });
+// 이름이 가리면 안 되는 자리: 크게 보기 단추, 확대 단추, 지도 회사 표시
+const walls = (W, H) => [[W - 112, 0, W, 56], [0, H - 26, W, H], ...($('#mp')?.classList.contains('mbig') ? [[0, 0, 46, 200], [0, H - 110, 60, H]] : [])];
+let kmG = [], kmTag = null, kmZoom = null, km = null, kmBox = null, kmLay = [], kmWas = '', kmL = [], kmPop = null;
+const kPop = o => { kmPop?.setMap(null); kmPop = o; kmTag?.off(!!o); };
+const kFit = () => { kPop(null); const b = new KM.K.LatLngBounds(); kmL.forEach(s => b.extend(KM.LL(s.p))); km.relayout(); km.setBounds(b, 56, 26, 34, 26); if (km.getLevel() < 4) { km.setLevel(4); km.setCenter(KM.LL(kmL.length === 1 ? kmL[0].p : [kmL.reduce((a, s) => a + s.p[0], 0) / kmL.length, kmL.reduce((a, s) => a + s.p[1], 0) / kmL.length])); } kmTag?.draw(); };
 const kZoom = on => { if (on && !kmZoom) km.addControl(kmZoom = new KM.K.ZoomControl(), KM.K.ControlPosition.LEFT); else if (!on && kmZoom) { km.removeControl(kmZoom); kmZoom = null; } };
 const near15 = (a, b) => Math.hypot((a[0] - b[0]) * 111e3, (a[1] - b[1]) * 9e4) < 15;
+const tagK = at => { kmTag?.remove(); kmTag = layer(at, kmG.map(o => chip(o, o.on)), i => { const c = km.getProjection().containerPointFromCoords(KM.LL(kmG[i].p)); return [c.x, c.y]; }, walls); };
 function drawK(at, l) {
-  if (!km) { kmBox = document.createElement('div'); kmBox.className = 'mpi'; at.append(kmBox); km = new KM.K.Map(kmBox, { center: KM.LL(l[0].p), level: 6 }); } else at.append(kmBox);
+  if (!km) { kmBox = document.createElement('div'); kmBox.className = 'mpi'; at.append(kmBox); km = new KM.K.Map(kmBox, { center: KM.LL(l[0].p), level: 6 });
+    const on = (n, f) => KM.K.event.addListener(km, n, f); on('click', () => kPop(null)); on('idle', () => kmTag?.draw()); on('zoom_start', () => kmTag?.wait()); on('center_changed', () => kmTag?.move()); } else at.append(kmBox);
   kZoom(false);
-  kmL = l; const w = JSON.stringify(l); if (w === kmWas) return kFit(); kmWas = w; kmLay.forEach(x => x.setMap(null)); kmLay = [];
+  kmL = l; const w = JSON.stringify(l); if (w === kmWas) { tagK(at); return kFit(); } kmWas = w; kmLay.forEach(x => x.setMap(null)); kmLay = [];
   for (const [c, n] of [['#fff', 7], ['#0B6B45', 3.5]]) kmLay.push(new KM.K.Polyline({ map: km, path: l.map(s => KM.LL(s.p)), strokeWeight: n, strokeColor: c, strokeOpacity: 1, strokeStyle: 'solid' }));
   const g = []; l.forEach((s, i) => { const o = g.find(x => near15(x.p, s.p)); o ? (o.i.push(i + 1), o.l.push(s)) : g.push({ p: s.p, i: [i + 1], l: [s] }); });
   for (const o of g) {
-    const { e, o: ov } = KM.pin(km, o.p, `<b>${o.i.join('·')}</b>`, 'tap'); e.setAttribute('aria-label', o.l.map(s => s.n).join(', ')); kmLay.push(ov);
-    e.onclick = v => { v.stopPropagation(); kmPop?.setMap(null); const s = o.l[0], x = KM.pin(km, o.p, o.l.map(s => `<b>${esc(s.t)} ${esc(s.n)}</b>`).join('') + (s.at && s.at !== s.n ? `<span>${esc(s.at)}</span>` : '') + `<div><a target="_blank" rel="noopener" href="${esc(toUrl(s))}">길찾기</a><button type="button">위치 고치기</button></div>`, 'pop', 9); kmPop = x.o; x.e.querySelector('button').onclick = v => { v.stopPropagation(); A.evEdit(s.id); }; km.panTo(KM.LL(o.p)); };
+    const { e, o: ov } = KM.pin(km, o.p, `<b>${o.i.join('·')}</b>`, 'tap'); e.setAttribute('aria-label', o.l.map(s => s.n).join(', ')); kmLay.push(ov); o.on = () => e.onclick();
+    e.onclick = v => { v?.stopPropagation(); kPop(null); const s = o.l[0], x = KM.pin(km, o.p, o.l.map(s => `<b>${esc(s.t)} ${esc(s.n)}</b>`).join('') + (s.at && s.at !== s.n ? `<span>${esc(s.at)}</span>` : '') + `<div><a target="_blank" rel="noopener" href="${esc(toUrl(s))}">길찾기</a><button type="button">위치 고치기</button></div>`, 'pop', 9); kPop(x.o); x.e.querySelector('button').onclick = v => { v.stopPropagation(); A.evEdit(s.id); }; km.panTo(KM.LL(o.p)); };
   }
-  KM.K.event.addListener(km, 'click', () => { kmPop?.setMap(null); kmPop = null; }); kFit();
+  kmG = g; tagK(at); kFit();
 }
-const fitMap = () => { mp.closePopup(); mp.fitBounds(L.latLngBounds(JSON.parse(mpWas)[1].map(s => s.p)), { paddingTopLeft: [24, 50], paddingBottomRight: [24, 24], maxZoom: 16, animate: false }); };
+const fitMap = () => { mp.closePopup(); mp.fitBounds(L.latLngBounds(JSON.parse(mpWas)[1].map(s => s.p)), { paddingTopLeft: [24, 50], paddingBottomRight: [24, 24], maxZoom: 16, animate: false }); mpTag?.draw(); };
+const tagL = at => { mpTag?.remove(); mpTag = layer(at, mpG.map(o => chip(o, o.on)), i => { const c = mp.latLngToContainerPoint(mpG[i].p); return [c.x, c.y]; }, walls); };
 // 작은 지도에서 손가락 하나는 화면을 내리는 데 쓴다. 크게 보면 손가락 하나로 지도를 움직인다.
 const drag = big => { mp.dragging[big || !matchMedia('(pointer:coarse)').matches ? 'enable' : 'disable'](); };
-let mp = null, mpBox = null, mpLay = null, mpWas = '';
+let mpG = [], mpTag = null, mp = null, mpBox = null, mpLay = null, mpWas = '';
 function drawMap() {
   if (!D.open) unlock(); const at = $('#mp'); if (!at) return;
   { const [k, l] = JSON.parse(at.dataset.p); if (k) return drawK(at, l); }
   if (!mp) {
     mpBox = document.createElement('div'); mpBox.className = 'mpi'; at.append(mpBox);
     mp = L.map(mpBox, { scrollWheelZoom: false, zoomControl: false, attributionControl: false }); L.control.attribution({ prefix: false }).addTo(mp); L.control.zoom({ position: 'bottomleft' }).addTo(mp); tiles(mp); mpLay = L.layerGroup().addTo(mp);
+    mp.on('move', () => mpTag?.move()).on('zoomstart', () => mpTag?.wait()).on('moveend', () => mpTag?.draw()).on('popupopen', () => mpTag?.off(true)).on('popupclose', () => mpTag?.off(false));
   } else at.append(mpBox);
-  drag(false); mp.invalidateSize(false); if (mpWas === at.dataset.p) return fitMap(); mpWas = at.dataset.p;
+  drag(false); mp.invalidateSize(false); if (mpWas === at.dataset.p) { tagL(at); return fitMap(); } mpWas = at.dataset.p;
   const l = JSON.parse(mpWas)[1], g = [];
   l.forEach((s, i) => { const o = g.find(x => mp.distance(x.p, s.p) < 15); o ? (o.i.push(i + 1), o.l.push(s)) : g.push({ p: s.p, i: [i + 1], l: [s] }); });
-  mp.closePopup(); mpLay.clearLayers(); fitMap();
+  mp.closePopup(); mpLay.clearLayers();
   for (const [c, w] of [['#fff', 7], ['#0B6B45', 3.5]]) L.polyline(l.map(s => s.p), { color: c, weight: w, interactive: false }).addTo(mpLay);
-  for (const o of g) L.marker(o.p, { icon: pin(o.i.join('·')), title: o.l.map(s => s.n).join(', ') }).addTo(mpLay).bindPopup(o.l.map(s => `<b>${esc(s.t)} ${esc(s.n)}</b>`).join('<br>') + `<br><a target="_blank" rel="noopener" href="${esc(toUrl(o.l[0]))}">길찾기</a>`, { closeButton: false, offset: [0, -8] });
+  for (const o of g) { const k = L.marker(o.p, { icon: pin(o.i.join('·')), title: o.l.map(s => s.n).join(', ') }).addTo(mpLay).bindPopup(o.l.map(s => `<b>${esc(s.t)} ${esc(s.n)}</b>`).join('<br>') + `<br><a target="_blank" rel="noopener" href="${esc(toUrl(o.l[0]))}">길찾기</a>`, { closeButton: false, offset: [0, -8], autoPanPaddingTopLeft: [10, 60] }); o.on = () => k.openPopup(); }
+  mpG = g; tagL(at); fitMap();
 }
 // 일정 입력 창의 위치 찍기
 let pk = null;

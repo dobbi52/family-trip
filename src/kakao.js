@@ -33,3 +33,5 @@ export async function find(q, city, at) {
 }
 export const LL = p => new K.LatLng(p[0], p[1]);
 export const pin = (map, p, html, cls, z) => { const e = document.createElement(cls.includes('tap') ? 'button' : 'div'); e.className = 'kp ' + cls; e.innerHTML = html; const o = new K.CustomOverlay({ map, position: LL(p), content: e, xAnchor: .5, yAnchor: .5, zIndex: z || 3, clickable: true }); return { e, o }; };
+// 지도에 붙일 짧은 이름: '점심(김화칼국수)'처럼 앞이 흔한 말뿐이면 괄호 안을 쓴다.
+export const brief = t => { const m = t.match(/^\s*(.*?)\s*[(（]([^)）]+)[)）]\s*$/); return m && m[1].split(/\s+/).every(w => PLAIN.has(w)) && !m[1].includes(' ') ? m[2].trim() : t; };
