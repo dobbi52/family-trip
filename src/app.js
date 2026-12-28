@@ -107,7 +107,7 @@ function vPlaces() {
     + `<section><h2>아직 안 정한 곳</h2><div class="card">${a.map(row).join('') || '<p class="emp">없습니다.</p>'}</div>${a.length ? '<p class="note">장소를 누르면 일정에 넣을 수 있습니다.</p>' : ''}</section>${b.length ? `<section><h2>일정에 넣은 곳</h2><div class="card">${b.map(row).join('')}</div></section>` : ''}`;
 }
 function vPack() {
-  const g = (k, t) => `<section><h2>${t}</h2><div class="card">${of('pack').filter(x => x.group === k).map(ck).join('') || '<p class="emp">없습니다.</p>'}</div></section>`;
+  const g = (k, t) => `<section><h2>${t}</h2><div class="card">${of('pack').filter(x => x.group === k).sort((a, b) => !!a.done - !!b.done || (a.done ? (a.doneAt || 0) - (b.doneAt || 0) : 0)).map(ck).join('') || '<p class="emp">없습니다.</p>'}</div></section>`;
   const p = of('pack'), d = p.filter(x => x.done).length;
   return head('준비물', 'pkAdd', '준비물 추가') + `<div class="sb"><span class="sub">${p.length}개 중 ${d}개 챙김</span></div>` + g('baby', '아기 것') + g('all', '함께 쓸 것') + '<p class="note">오른쪽을 누르면 담당과 내용을 바꿉니다. 새 여행을 만들면 이 목록이 체크가 풀린 채로 따라갑니다.</p>';
 }
@@ -353,7 +353,7 @@ document.addEventListener('click', e => { const b = e.target.closest('button[dat
 document.addEventListener('change', e => {
   const i = e.target.dataset.c, row = e.target.closest('.ck'); if (!i || !row) return;
   row.classList.remove('pop'); void row.offsetWidth; row.classList.add('pop');
-  const t = Date.now(); busy = t; Store.upd(i, { done: e.target.checked });
+  const t = Date.now(); busy = t; Store.upd(i, { done: e.target.checked, doneAt: e.target.checked ? t : 0 });
   setTimeout(() => { if (busy === t) { busy = 0; render(); } }, 320);
 });
 // 일정 화면은 옆으로 밀어 날짜를 넘길 수 있다.
