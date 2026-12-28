@@ -75,7 +75,8 @@ const wxIcon = c => `<svg viewBox="0 0 24 24" aria-hidden="true">${c < 2 ? '<cir
 const head = (t, a, l) => `<header class="hd"><h1>${t}</h1>${a ? `<button class="pri" data-a="${a}">${l}</button>` : ''}</header>`;
 const sorted = l => l.sort((x, y) => x.day - y.day || ((x.time || '99') < (y.time || '99') ? -1 : 1));
 // 준비물 갈래. 아기 이름은 공개되는 코드에 적지 않고 여행 정보(아기 이름 칸)에서 가져온다.
-const packTabs = () => [['baby', T()?.baby || '아기'], ['all', '함께 쓸 것'], ['다은', '다은이'], ['용수', '용수']];
+const babyName = () => T()?.baby || Store.trips().find(t => t.baby)?.baby || '';
+const packTabs = () => [['baby', babyName() || '아기'], ['all', '함께 쓸 것'], ['다은', '다은이'], ['용수', '용수']];
 const who = w => w || '담당 미정';
 const ck = x => `<div class="ck" data-k="${x.id}"><label><input type="checkbox" data-c="${x.id}" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label><button class="who" data-a="pkEdit" data-id="${x.id}" aria-label="${esc(x.text)} 고치기">${x.group === 'baby' || x.group === 'all' ? esc(who(x.who)) : '고치기'}</button></div>`;
 const evRow = (e, past, n) => `<div class="tr${past ? ' past' : ''}" data-k="${e.id}"><button class="tb" data-a="evEdit" data-id="${e.id}"><span class="tm">${esc(e.time || '미정')}</span><i class="st ${esc(e.kind || '')}${n ? ' no' : ''}">${n || ''}</i><span class="tt">${esc(e.title)}${e.memo ? `<small>${esc(e.memo)}</small>` : ''}</span></button>${e.map && !e.hide ? mapA(e.map) : ''}</div>`;
@@ -341,7 +342,7 @@ const A = {
     form({ title: '여행 고르기', body: a.map(row).join('') + (b.length ? '<p class="fl">지난 여행</p>' + b.map(row).join('') : ''), extra: [['새 여행 만들기', A.trAdd], ['지금 여행 고치기', A.trEdit]] });
   },
   open: i => { shut(); Store.pick(i); go('up'); },
-  trAdd: () => form({ title: '새 여행', how: 1, fields: trF, val: { baby: T()?.baby || '' }, check: trC, ok: '여행 만들기', save: r => {
+  trAdd: () => form({ title: '새 여행', how: 1, fields: trF, val: { baby: babyName() }, check: trC, ok: '여행 만들기', save: r => {
     const pack = (T() ? of('pack').filter(x => x.keep) : PACK).map((x, i) => ({ type: 'pack', text: x.text, group: x.group, who: x.who || '', keep: '1', done: false, at: Date.now() + i }));
     Store.addTrip(r, pack); go(); toast(`${r.name} 여행을 만들었습니다.`);
   } }),
