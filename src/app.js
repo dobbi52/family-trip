@@ -5,7 +5,7 @@ import { layer } from './labels.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ls = { get(k) { try { return localStorage.getItem('ft_' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('ft_' + k, v); } catch {} } };
-let tab = 'home', day = null, tag = 'all', wxTry = {}, fx = null, fxTry = 0, meta = {}, code = null;
+let tab = 'home', day = null, tag = 'all', pkOf = 'baby', wxTry = {}, fx = null, fxTry = 0, meta = {}, code = null;
 let wx = {}; try { wx = JSON.parse(ls.get('wx')) || {}; } catch {}
 const T = () => Store.trip(), of = t => Store.items().filter(x => x.type === t).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), byId = i => Store.get(i);
 
@@ -74,8 +74,10 @@ const CLOUD = '<path d="M7 16a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.500-1A4.500 4.500 0
 const wxIcon = c => `<svg viewBox="0 0 24 24" aria-hidden="true">${c < 2 ? '<circle cx="12" cy="12" r="5" fill="#FFC629"/><path d="M12 1.500v2.600M12 19.900v2.600M1.500 12h2.600M19.900 12h2.600M4.600 4.600l1.800 1.800M17.600 17.600l1.800 1.800M4.600 19.400l1.800-1.800M17.600 6.400l1.800-1.800" stroke="#FFC629" stroke-width="2.400" stroke-linecap="round"/>' : c === 2 ? '<circle cx="16" cy="7" r="5" fill="#FFC629"/>' + CLOUD : c === 3 ? CLOUD : c < 50 ? '<path d="M3 7h18M5 12h14M3 17h18" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>' : WX(c) === '눈' ? CLOUD + '<g fill="#fff"><circle cx="8" cy="20" r="1.500"/><circle cx="12.500" cy="21.500" r="1.500"/><circle cx="17" cy="20" r="1.500"/></g>' : WX(c) === '번개' ? CLOUD + '<path d="M13 14l-4 5h3l-1 4 4-5.500h-3z" fill="#FFC629"/>' : CLOUD + drop('#8FD3FF', 2)}</svg>`;
 const head = (t, a, l) => `<header class="hd"><h1>${t}</h1>${a ? `<button class="pri" data-a="${a}">${l}</button>` : ''}</header>`;
 const sorted = l => l.sort((x, y) => x.day - y.day || ((x.time || '99') < (y.time || '99') ? -1 : 1));
+// 준비물 갈래. 아기 이름은 공개되는 코드에 적지 않고 여행 정보(아기 이름 칸)에서 가져온다.
+const packTabs = () => [['baby', T()?.baby || '아기'], ['all', '함께 쓸 것'], ['다은', '다은이'], ['용수', '용수']];
 const who = w => w || '담당 미정';
-const ck = x => `<div class="ck" data-k="${x.id}"><label><input type="checkbox" data-c="${x.id}" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label><button class="who" data-a="pkEdit" data-id="${x.id}" aria-label="${esc(x.text)} 고치기">${esc(who(x.who))}</button></div>`;
+const ck = x => `<div class="ck" data-k="${x.id}"><label><input type="checkbox" data-c="${x.id}" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label><button class="who" data-a="pkEdit" data-id="${x.id}" aria-label="${esc(x.text)} 고치기">${x.group === 'baby' || x.group === 'all' ? esc(who(x.who)) : '고치기'}</button></div>`;
 const evRow = (e, past, n) => `<div class="tr${past ? ' past' : ''}" data-k="${e.id}"><button class="tb" data-a="evEdit" data-id="${e.id}"><span class="tm">${esc(e.time || '미정')}</span><i class="st ${esc(e.kind || '')}${n ? ' no' : ''}">${n || ''}</i><span class="tt">${esc(e.title)}${e.memo ? `<small>${esc(e.memo)}</small>` : ''}</span></button>${e.map && !e.hide ? mapA(e.map) : ''}</div>`;
 const stay = (h, home) => `<div class="card ho" data-k="${h.id}"><div class="sb"><h2>${esc(h.name)}</h2><button class="txt" data-a="stEdit" data-id="${h.id}">고치기</button></div>${h.addr ? `<p>${esc(h.addr)}</p>` : ''}<div class="sb s14"><span><b>${esc(h.in || '미정')}</b> 체크인</span><span><b>${esc(h.out || '미정')}</b> 체크아웃</span></div>${h.tel ? `<p>전화 <a href="tel:${esc(h.tel.replace(/[^\d+]/g, ''))}">${esc(h.tel)}</a></p>` : ''}${h.memo ? `<p>${esc(h.memo)}</p>` : ''}${home ? '' : `<div class="two">${h.addr ? `<button data-a="stCopy" data-id="${h.id}">주소 복사</button>` : ''}${mapA(h.addr || h.name, '', '지도 열기')}</div>`}</div>`;
 const stays = home => of('stay').map(h => stay(h, home)).join('') + (home && of('stay').length ? '' : `<button class="add" data-a="stAdd">${of('stay').length ? '숙소 더 추가' : '숙소 추가'}</button>`);
@@ -108,9 +110,8 @@ function vPlaces() {
     + `<section><h2>아직 안 정한 곳</h2><div class="card">${a.map(row).join('') || '<p class="emp">없습니다.</p>'}</div>${a.length ? '<p class="note">장소를 누르면 일정에 넣을 수 있습니다.</p>' : ''}</section>${b.length ? `<section><h2>일정에 넣은 곳</h2><div class="card">${b.map(row).join('')}</div></section>` : ''}`;
 }
 function vPack() {
-  const g = (k, t) => `<section><h2>${t}</h2><div class="card">${of('pack').filter(x => x.group === k).sort((a, b) => !!a.done - !!b.done || (a.done ? (a.doneAt || 0) - (b.doneAt || 0) : 0)).map(ck).join('') || '<p class="emp">없습니다.</p>'}</div></section>`;
-  const p = of('pack'), d = p.filter(x => x.done).length;
-  return head('준비물', 'pkAdd', '준비물 추가') + `<div class="sb"><span class="sub">${p.length}개 중 ${d}개 챙김</span></div>` + g('baby', '아기 것') + g('all', '함께 쓸 것') + '<p class="note">오른쪽을 누르면 담당과 내용을 바꿉니다. 새 여행을 만들면 이 목록이 체크가 풀린 채로 따라갑니다.</p>';
+  const p = of('pack'), d = p.filter(x => x.done).length, l = p.filter(x => x.group === pkOf).sort((a, b) => !!a.done - !!b.done || (a.done ? (a.doneAt || 0) - (b.doneAt || 0) : 0));
+  return head('준비물', 'pkAdd', '준비물 추가') + `<div class="pkt" role="group" aria-label="누구 것">${packTabs().map(([k, t]) => { const a = p.filter(x => x.group === k), n = a.filter(x => x.done).length; return `<button data-a="pkTab" data-id="${k}" aria-pressed="${k === pkOf}"><b>${esc(t)}</b><small>${a.length ? n === a.length ? '다 챙김' : `${n}/${a.length}` : '없음'}</small></button>`; }).join('')}</div><div class="sb"><span class="sub">모두 ${p.length}개 중 ${d}개 챙김</span></div><section><div class="card">${l.map(ck).join('') || '<p class="emp">아직 없습니다. 위의 준비물 추가를 눌러 적어두세요.</p>'}</div></section><p class="note">오른쪽을 누르면 내용을 바꾸거나 다른 탭으로 옮깁니다. 새 여행을 만들면 이 목록이 체크가 풀린 채로 따라갑니다.</p>`;
 }
 function vBook() {
   const ex = of('expense').sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at), sum = ex.reduce((s, e) => s + won(e), 0), t = T();
@@ -312,12 +313,12 @@ const dayF = () => ({ k: 'day', l: '날짜', t: 'pick', def: day ?? 0, o: Array.
 const evF = () => [{ k: 'title', l: '할 일이나 장소', r: 1 }, { k: 'kind', l: '종류', t: 'pick', def: 'see', o: EK }, dayF(), { k: 'time', l: '시간 (비워도 됩니다)', t: 'time' }, { k: 'memo', l: '메모' }, { k: 'hide', l: '지도에 넣지 않기', t: 'check' }, ...(useK() ? [{ k: 'map', l: '지도에서 찾을 이름', t: 'find', p: '비워두면 제목으로 찾습니다' }, { k: 'pos', t: 'hid' }] : [{ k: 'map', l: '지도에서 찾을 이름', p: '비워두면 지도 버튼이 없습니다' }, { k: 'pos', l: '지도에 찍을 위치', t: 'pos', p: '장소 이름이나 주소' }])];
 const evS = r => ({ ...r, day: Number(r.day), ...(r.pos ? { pos: JSON.parse(r.pos) } : {}) });
 const plF = [{ k: 'name', l: '이름', r: 1, p: '지도에 나오는 이름' }, { k: 'kind', l: '종류', t: 'pick', def: '볼거리', o: pairs(PK) }, { k: 'tags', l: '표시', t: 'multi', def: [], o: TAGS }, { k: 'url', l: '링크', p: 'https://' }, { k: 'memo', l: '메모', p: '쉬는 날, 예약 여부' }];
-const pkF = [{ k: 'text', l: '준비물', r: 1 }, { k: 'group', l: '누구 것', t: 'pick', def: 'baby', o: [['baby', '아기 것'], ['all', '함께 쓸 것']] }, { k: 'who', l: '담당', t: 'pick', def: '', o: [['', '미정'], ...PEOPLE] }, { k: 'keep', l: '다음 여행에도 넣기', t: 'pick', def: '1', o: [['1', '네'], ['', '이번만']] }];
+const pkF = () => [{ k: 'text', l: '준비물', r: 1 }, { k: 'group', l: '누구 것', t: 'pick', def: pkOf, o: packTabs() }, { k: 'who', l: '챙길 사람', t: 'pick', def: '', o: [['', '미정'], ...PEOPLE] }, { k: 'keep', l: '다음 여행에도 넣기', t: 'pick', def: '1', o: [['1', '네'], ['', '이번만']] }];
 const stF = [{ k: 'name', l: '숙소 이름', r: 1 }, { k: 'addr', l: '주소' }, { k: 'in', l: '체크인', p: '29일 15:00' }, { k: 'out', l: '체크아웃', p: '30일 11:00' }, { k: 'tel', l: '전화번호', t: 'tel' }, { k: 'memo', l: '메모', p: '주차, 아기 침대, 방 배정' }];
 const bkF = [{ k: 'title', l: '예약 이름', r: 1 }, { k: 'when', l: '날짜와 시간' }, { k: 'memo', l: '메모' }];
 const curs = e => [...new Set([T().money, e?.cur].filter(c => c && c !== 'KRW'))];
 const exF = e => [{ k: 'title', l: '어디에 썼나요', r: 1 }, { k: 'amount', l: '금액', t: 'number', r: 1 }, ...(T().abroad || (e?.cur && e.cur !== 'KRW') ? [{ k: 'cur', l: '통화', t: 'pick', def: T().abroad ? T().money : 'KRW', o: [...curs(e).map(c => [c, CUR[c][0]]), ['KRW', '원']] }] : []), { k: 'cat', l: '분류', t: 'pick', def: '식비', o: pairs(CATS) }, { k: 'date', l: '쓴 날짜', t: 'date', r: 1, def: now().d }];
-const trF = [{ k: 'name', l: '여행지', r: 1, p: '부산' }, { k: 'start', l: '가는 날', t: 'date', r: 1 }, { k: 'end', l: '오는 날', t: 'date', r: 1 }, { k: 'abroad', l: '국내, 해외', t: 'pick', def: '', o: [['', '국내'], ['1', '해외']] }, { k: 'money', l: '쓸 돈', t: 'pick', def: 'JPY', o: Object.entries(CUR).map(([k, v]) => [k, v[0]]) }, { k: 'from', l: '출발지', def: '진주' }, { k: 'by', l: '가는 방법', t: 'pick', def: 'car', o: BY }, { k: 'people', l: '인원', t: 'number' }];
+const trF = [{ k: 'name', l: '여행지', r: 1, p: '부산' }, { k: 'start', l: '가는 날', t: 'date', r: 1 }, { k: 'end', l: '오는 날', t: 'date', r: 1 }, { k: 'abroad', l: '국내, 해외', t: 'pick', def: '', o: [['', '국내'], ['1', '해외']] }, { k: 'money', l: '쓸 돈', t: 'pick', def: 'JPY', o: Object.entries(CUR).map(([k, v]) => [k, v[0]]) }, { k: 'from', l: '출발지', def: '진주' }, { k: 'by', l: '가는 방법', t: 'pick', def: 'car', o: BY }, { k: 'people', l: '인원', t: 'number' }, { k: 'baby', l: '아기 이름 (준비물 탭에 나옵니다)' }];
 const trC = r => r.end < r.start ? '오는 날이 가는 날보다 빠릅니다.' : diff(r.end, r.start) > 30 ? '여행은 31일까지 넣을 수 있습니다.' : '';
 const need = () => rateOf() ? '' : '먼저 환율을 정해주세요.';
 const edit = (id, title, fields, fix = r => r) => { const v = byId(id); if (!v) return; form({ title, fields, val: v, save: r => { r = fix(r); for (const f of fields) if (JSON.stringify(r[f.k]) === JSON.stringify(v[f.k] ?? f.def ?? '')) delete r[f.k]; Store.upd(id, r); }, del: () => del(id) }); };
@@ -332,7 +333,7 @@ const go = h => { day = null; tag = 'all'; tab = 'home'; scrollTo(0, 0); if (T()
 const A = {
   tab: k => { const ix = x => TABS.findIndex(t => t[0] === x), h = ix(k) > ix(tab) ? 'r' : 'l'; tab = k; scrollTo(0, 0); render(h); },
   toDay: i => { day = Number(i); A.tab('plan'); },
-  day: i => { const h = i > day ? 'dr' : 'dl'; day = Number(i); render(h); }, tag: k => { tag = k; render(); },
+  day: i => { const h = i > day ? 'dr' : 'dl'; day = Number(i); render(h); }, tag: k => { tag = k; render(); }, pkTab: k => { const o = packTabs().map(x => x[0]), h = o.indexOf(k) > o.indexOf(pkOf) ? 'dr' : 'dl'; if (k === pkOf) return; pkOf = k; render(h); },
   theme: k => { document.documentElement.dataset.theme = k; $('meta[name=theme-color]').content = k === 'dark' ? '#0E1512' : '#F3F6F4'; ls.set('theme', k); render(); },
   trips: () => {
     const td = now().d, all = Store.trips().sort((a, b) => a.start < b.start ? -1 : 1), row = t => `<button class="ex ${t.id === T().id ? 'on' : ''}" type="button" data-a="open" data-id="${t.id}"><span><b>${esc(t.name)}</b><small>${t.start.slice(0, 4)}년 ${range(t)}</small></span>${t.id === T().id ? '<b class="s14">보는 중</b>' : ''}</button>`;
@@ -340,7 +341,7 @@ const A = {
     form({ title: '여행 고르기', body: a.map(row).join('') + (b.length ? '<p class="fl">지난 여행</p>' + b.map(row).join('') : ''), extra: [['새 여행 만들기', A.trAdd], ['지금 여행 고치기', A.trEdit]] });
   },
   open: i => { shut(); Store.pick(i); go('up'); },
-  trAdd: () => form({ title: '새 여행', how: 1, fields: trF, check: trC, ok: '여행 만들기', save: r => {
+  trAdd: () => form({ title: '새 여행', how: 1, fields: trF, val: { baby: T()?.baby || '' }, check: trC, ok: '여행 만들기', save: r => {
     const pack = (T() ? of('pack').filter(x => x.keep) : PACK).map((x, i) => ({ type: 'pack', text: x.text, group: x.group, who: x.who || '', keep: '1', done: false, at: Date.now() + i }));
     Store.addTrip(r, pack); go(); toast(`${r.name} 여행을 만들었습니다.`);
   } }),
@@ -350,7 +351,7 @@ const A = {
   plAdd: () => form({ title: '장소 추가', fields: plF, save: r => Store.add({ type: 'place', ...r }) }),
   plEdit: i => edit(i, '장소 고치기', plF, r => ({ ...r })),
   plPut: i => { const p = byId(i); form({ title: p.name + ' 일정에 넣기', fields: [dayF(), { k: 'time', l: '시간 (비워도 됩니다)', t: 'time' }], ok: '일정에 넣기', save: r => { day = Number(r.day); Store.add({ type: 'event', place: i, title: p.name, map: p.name, memo: p.memo, kind: /맛집|카페/.test(p.kind) ? 'meal' : 'see', ...evS(r) }); toast(`${md(addDay(T().start, day))} 일정에 넣었습니다.`, ['일정 보기', () => { tab = 'plan'; }]); } }); },
-  pkAdd: () => form({ title: '준비물 추가', fields: pkF, save: r => Store.add({ type: 'pack', done: false, ...r }) }), pkEdit: i => edit(i, '준비물 고치기', pkF),
+  pkAdd: () => form({ title: '준비물 추가', fields: pkF(), save: r => { pkOf = r.group; Store.add({ type: 'pack', done: false, ...r }); } }), pkEdit: i => edit(i, '준비물 고치기', pkF()),
   stAdd: () => form({ title: '숙소 추가', fields: stF, save: r => Store.add({ type: 'stay', ...r }) }), stEdit: i => edit(i, '숙소 고치기', stF), stCopy: i => copy(byId(i).addr, '주소를 복사했습니다.'),
   bkAdd: () => form({ title: '예약 추가', fields: bkF, save: r => Store.add({ type: 'booking', ...r }) }), bkEdit: i => edit(i, '예약 고치기', bkF),
   exAdd: () => form({ title: '쓴 돈 적기', fields: exF(), check: r => r.cur && r.cur !== 'KRW' ? need() : '', save: r => Store.add({ type: 'expense', ...r, rate: rateOf() }) }), exEdit: i => edit(i, '쓴 돈 고치기', exF(byId(i))),
