@@ -56,3 +56,6 @@ html,body,dialog{touch-action:pan-x pan-y}button,a,label,input{touch-action:mani
 /* 지난 일정: 비치지 않는 회색 점에 체크, 세로선도 회색 */
 :root{--pt:#A7B4AD}:root[data-theme=dark]{--pt:#4C5E55}
 .past:before{background:var(--pt)}.past .st{border-color:var(--pt);background:var(--pt)}.past .st:after{content:'';position:absolute;left:2.5px;top:-.5px;width:5px;height:9px;box-sizing:border-box;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* 일정 목록: 토막마다 따로 그리지 않고, 선과 점과 글자를 한 번에 위에서 아래로 드러낸다 */
+.go .tr:before,.go .tr>*,.go.r .tr>*,.go.l .tr>*{animation:none}.go .tl{animation:sweep .5s cubic-bezier(.3,.6,.3,1) backwards}.go.dr .tl,.go.dl .tl{animation:sweep .42s cubic-bezier(.3,.6,.3,1) backwards,in .3s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes sweep{from{mask:linear-gradient(#000 46%,transparent 54%) 0 100%/100% 220% no-repeat}to{mask:linear-gradient(#000 46%,transparent 54%) 0 0/100% 220% no-repeat}}
