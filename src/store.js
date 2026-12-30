@@ -28,6 +28,9 @@ export const Store = {
   updTrip: p => upd(Store.trip().id, p),
   delTrip() { const t = Store.trip(), u = drop([t, ...Store.items()]); cur = null; return () => { u(); cur = t.id; }; },
   add: o => put([{ id: newId(), at: Date.now(), trip: Store.trip().id, ...o }]), upd,
+  itemsOf: t => [...docs.values()].filter(x => x.trip === t),
+  // 여러 개를 한 번에 넣고, 되돌리는 함수를 돌려준다. 그사이 체크하거나 고친 것도 넣었던 것이면 함께 뺀다.
+  addAll(l) { const n = l.map((x, i) => ({ at: Date.now() + i, trip: Store.trip().id, ...x, id: newId() })); put(n); return () => drop(n.map(x => docs.get(x.id)).filter(Boolean)); },
   del: id => docs.has(id) ? drop([docs.get(id)]) : () => {}
 };
 export const back = B;

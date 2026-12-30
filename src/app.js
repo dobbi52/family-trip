@@ -76,6 +76,9 @@ const head = (t, a, l) => `<header class="hd"><h1>${t}</h1>${a ? `<button class=
 const sorted = l => l.sort((x, y) => x.day - y.day || ((x.time || '99') < (y.time || '99') ? -1 : 1));
 // 준비물 갈래. 아기 이름은 공개되는 코드에 적지 않고 여행 정보(아기 이름 칸)에서 가져온다.
 const babyName = () => T()?.baby || Store.trips().find(t => t.baby)?.baby || '';
+// 다른 여행의 준비물 가운데 새로 넣을 것. '이번만'으로 적은 것과 같은 탭에 이미 있는 것은 뺀다.
+const pkKey = x => x.group + '|' + String(x.text).replace(/\s/g, '').toLowerCase();
+const pkFrom = id => { const s = new Set(of('pack').map(pkKey)); return Store.itemsOf(id).filter(x => x.type === 'pack' && x.keep && !s.has(pkKey(x)) && s.add(pkKey(x))).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)); };
 const packTabs = () => [['baby', babyName() || '아기'], ['all', '함께 쓸 것'], ['다은', '다은이'], ['용수', '용수']];
 const who = w => w || '담당 미정';
 const ck = x => `<div class="ck" data-k="${x.id}"><label><input type="checkbox" data-c="${x.id}" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label><button class="who" data-a="pkEdit" data-id="${x.id}" aria-label="${esc(x.text)} 고치기">${x.group === 'baby' || x.group === 'all' ? esc(who(x.who)) : '고치기'}</button></div>`;
@@ -112,7 +115,7 @@ function vPlaces() {
 }
 function vPack() {
   const p = of('pack'), d = p.filter(x => x.done).length, l = p.filter(x => x.group === pkOf).sort((a, b) => !!a.done - !!b.done || (a.done ? (a.doneAt || 0) - (b.doneAt || 0) : 0));
-  return head('준비물', 'pkAdd', '준비물 추가') + `<div class="pkt" role="group" aria-label="누구 것">${packTabs().map(([k, t]) => { const a = p.filter(x => x.group === k), n = a.filter(x => x.done).length; return `<button data-a="pkTab" data-id="${k}" aria-pressed="${k === pkOf}"><b>${esc(t)}</b><small>${a.length ? n === a.length ? '다 챙김' : `${n}/${a.length}` : '없음'}</small></button>`; }).join('')}</div><div class="sb"><span class="sub">모두 ${p.length}개 중 ${d}개 챙김</span></div><section><div class="card">${l.map(ck).join('') || '<p class="emp">아직 없습니다. 위의 준비물 추가를 눌러 적어두세요.</p>'}</div></section><p class="note">오른쪽을 누르면 내용을 바꾸거나 다른 탭으로 옮깁니다. 새 여행을 만들면 이 목록이 체크가 풀린 채로 따라갑니다.</p>`;
+  return head('준비물', 'pkAdd', '준비물 추가') + `<div class="pkt" role="group" aria-label="누구 것">${packTabs().map(([k, t]) => { const a = p.filter(x => x.group === k), n = a.filter(x => x.done).length; return `<button data-a="pkTab" data-id="${k}" aria-pressed="${k === pkOf}"><b>${esc(t)}</b><small>${a.length ? n === a.length ? '다 챙김' : `${n}/${a.length}` : '없음'}</small></button>`; }).join('')}</div><div class="sb"><span class="sub">모두 ${p.length}개 중 ${d}개 챙김</span></div><section><div class="card">${l.map(ck).join('') || '<p class="emp">아직 없습니다. 위의 준비물 추가를 눌러 적어두세요.</p>'}</div></section><button class="add" data-a="pkGet">다른 여행 준비물 가져오기</button><p class="note">오른쪽을 누르면 내용을 바꾸거나 다른 탭으로 옮깁니다. 새 여행을 만들면 이 목록이 체크가 풀린 채로 따라갑니다.</p>`;
 }
 function vBook() {
   const ex = of('expense').sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at), sum = ex.reduce((s, e) => s + won(e), 0), t = T();
@@ -352,6 +355,16 @@ const A = {
   plAdd: () => form({ title: '장소 추가', fields: plF, save: r => Store.add({ type: 'place', ...r }) }),
   plEdit: i => edit(i, '장소 고치기', plF, r => ({ ...r })),
   plPut: i => { const p = byId(i); form({ title: p.name + ' 일정에 넣기', fields: [dayF(), { k: 'time', l: '시간 (비워도 됩니다)', t: 'time' }], ok: '일정에 넣기', save: r => { day = Number(r.day); Store.add({ type: 'event', place: i, title: p.name, map: p.name, memo: p.memo, kind: /맛집|카페/.test(p.kind) ? 'meal' : 'see', ...evS(r) }); toast(`${md(addDay(T().start, day))} 일정에 넣었습니다.`, ['일정 보기', () => { tab = 'plan'; }]); } }); },
+  pkGet: () => {
+    const l = Store.trips().filter(t => t.id !== T().id).sort((a, b) => a.start < b.start ? 1 : -1);
+    form({ title: '준비물 가져오기', body: l.length ? '<p class="s14">여행을 고르면 네 탭의 준비물이 한꺼번에 들어옵니다. 이미 있는 것은 건너뜁니다.</p>' + l.map(t => { const n = pkFrom(t.id).length; return `<button class="ex" type="button" data-a="pkTake" data-id="${t.id}"${n ? '' : ' disabled'}><span><b>${esc(t.name)}</b><small>${t.start.slice(0, 4)}년 ${range(t)}</small></span><b class="s14">${n ? `${n}개 가져오기` : '가져올 것 없음'}</b></button>`; }).join('') : '<p class="emp">아직 다른 여행이 없습니다. 여행이 두 개 이상이면 여기서 골라 가져올 수 있습니다.</p>' });
+  },
+  pkTake: i => {
+    const l = pkFrom(i), n = byId(i)?.name; shut(); if (!l.length) return;
+    const undo = Store.addAll(l.map(x => ({ type: 'pack', text: x.text, group: x.group, who: x.who || '', keep: '1', done: false })));
+    if (!l.some(x => x.group === pkOf)) pkOf = packTabs().map(x => x[0]).find(k => l.some(x => x.group === k)) || pkOf;
+    render(); toast(`${n} 준비물 ${l.length}개를 가져왔습니다.`, ['되돌리기', undo]);
+  },
   pkAdd: () => form({ title: '준비물 추가', fields: pkF(), save: r => { pkOf = r.group; Store.add({ type: 'pack', done: false, ...r }); } }), pkEdit: i => edit(i, '준비물 고치기', pkF()),
   stAdd: () => form({ title: '숙소 추가', fields: stF, save: r => Store.add({ type: 'stay', ...r }) }), stEdit: i => edit(i, '숙소 고치기', stF), stCopy: i => copy(byId(i).addr, '주소를 복사했습니다.'),
   bkAdd: () => form({ title: '예약 추가', fields: bkF, save: r => Store.add({ type: 'booking', ...r }) }), bkEdit: i => edit(i, '예약 고치기', bkF),

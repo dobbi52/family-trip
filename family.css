@@ -59,3 +59,5 @@ html,body,dialog{touch-action:pan-x pan-y}button,a,label,input{touch-action:mani
 /* 일정 목록: 토막마다 따로 그리지 않고, 선과 점과 글자를 한 번에 위에서 아래로 드러낸다 */
 .go .tr:before,.go .tr>*,.go.r .tr>*,.go.l .tr>*{animation:none}.go .tl{animation:sweep .5s cubic-bezier(.3,.6,.3,1) backwards}.go.dr .tl,.go.dl .tl{animation:sweep .42s cubic-bezier(.3,.6,.3,1) backwards,in .3s cubic-bezier(.2,.7,.2,1) backwards}
 @keyframes sweep{from{mask:linear-gradient(#000 46%,transparent 54%) 0 100%/100% 220% no-repeat}to{mask:linear-gradient(#000 46%,transparent 54%) 0 0/100% 220% no-repeat}}
+/* 준비물 가져오기 */
+.card+.add,section+.add{margin-top:12px}.ex:disabled{opacity:1}.ex:disabled b{color:var(--g)}.ex:not(:disabled)[data-a=pkTake] .s14{color:var(--b)}

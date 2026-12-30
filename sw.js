@@ -1,5 +1,5 @@
 // 인터넷이 되면 새 파일을 받고, 안 되면 저장해 둔 파일을 보여준다.
-const C = 'family-trip-v22', FILES = ['./', 'index.html', 'leaflet.css', 'base.css', 'family.css', 'app.js', 'config.js', 'icon.png'];
+const C = 'family-trip-v23', FILES = ['./', 'index.html', 'leaflet.css', 'base.css', 'family.css', 'app.js', 'config.js', 'icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('family-trip-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
