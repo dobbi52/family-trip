@@ -21,7 +21,7 @@ dialog textarea.long{min-height:240px;margin-top:8px;font-size:16px;line-height:
 body.open #main,body.open #nav{animation:show .3s}@keyframes show{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){*,:before,:after,::backdrop{animation:none!important;transition:none!important}}
 .tm{width:54px}.tr:before{left:62px}.days{margin:-4px -4px 6px;padding:4px}
-.past .tt,.past .tm{color:var(--g)}.past .st{opacity:.45}h2 .sub{font-weight:400;margin-left:4px}
+.past .tt,.past .tm{color:var(--g)}h2 .sub{font-weight:400;margin-left:4px}
 /* 홈의 고속도로 표지판 */
 .sign{background:#0B6B45;color:#fff;border-radius:18px;padding:5px}.sign .in{border:2.5px solid #fff;border-radius:14px;padding:16px 16px 6px}.sign span{font-size:14px;line-height:20px;color:#DDF1E7}
 .to{display:flex;align-items:center;gap:14px;min-width:0}.to svg{flex:none;width:52px}.to .ar{width:30px;height:38px}.to b{display:block;font-size:34px;line-height:40px}.wt{flex:none;text-align:right}.wt b{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:16px}.wt svg{width:26px;height:26px}.wt span{display:block}
@@ -53,3 +53,6 @@ html,body,dialog{touch-action:pan-x pan-y}button,a,label,input{touch-action:mani
 .ckf{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:10px;font-size:15px;font-weight:600;cursor:pointer}.ckf input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--b)}.mapf{display:flex;flex-direction:column}.mapf[hidden]{display:none}
 /* 준비물 네 갈래 */
 .pkt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}.pkt button{min-height:56px;padding:6px 2px;border-radius:10px;background:var(--c);color:var(--g);text-align:center;transition:transform .12s,background-color .2s,color .2s}.pkt button:active{transform:scale(.95)}.pkt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:20px;color:var(--k)}.pkt small{display:block;font-size:12px;line-height:17px;color:inherit}.pkt [aria-pressed=true],.pkt [aria-pressed=true] b{background:var(--f);color:#fff}
+/* 지난 일정: 비치지 않는 회색 점에 체크, 세로선도 회색 */
+:root{--pt:#A7B4AD}:root[data-theme=dark]{--pt:#4C5E55}
+.past:before{background:var(--pt)}.past .st{border-color:var(--pt);background:var(--pt)}.past .st:after{content:'';position:absolute;left:2.5px;top:-.5px;width:5px;height:9px;box-sizing:border-box;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
