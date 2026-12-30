@@ -61,3 +61,27 @@ html,body,dialog{touch-action:pan-x pan-y}button,a,label,input{touch-action:mani
 @keyframes sweep{from{mask:linear-gradient(#000 46%,transparent 54%) 0 100%/100% 220% no-repeat}to{mask:linear-gradient(#000 46%,transparent 54%) 0 0/100% 220% no-repeat}}
 /* 준비물 가져오기 */
 .card+.add,section+.add{margin-top:12px}.ex:disabled{opacity:1}.ex:disabled b{color:var(--g)}.ex:not(:disabled)[data-a=pkTake] .s14{color:var(--b)}
+/* 통통 튀는 움직임: --s1 은은하게(큰 것), --s2 보통(화면 넘김), --s3 확실하게(작은 것). 오래된 기기는 한 번만 튄다 */
+:root{--s1:cubic-bezier(.3,1.15,.5,1);--s2:cubic-bezier(.3,1.4,.5,1);--s3:cubic-bezier(.3,1.8,.5,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--s1:linear(0,0.02,0.072,0.145,0.23,0.322,0.415,0.506,0.591,0.668,0.738,0.798,0.851,0.895,0.931,0.96,0.983,1,1.013,1.022,1.027,1.03,1.032,1.031,1.03,1.028,1.025,1.022,1.019,1.016,1.013,1.011,1.009,1.007,1.005,1.004,1);--s2:linear(0,0.035,0.124,0.247,0.386,0.529,0.665,0.786,0.889,0.972,1.035,1.078,1.105,1.118,1.119,1.112,1.1,1.084,1.067,1.051,1.035,1.021,1.01,1,0.994,0.989,0.987,0.986,0.986,0.987,0.989,0.991,0.993,0.995,0.996,0.998,1);--s3:linear(0,0.061,0.216,0.42,0.637,0.839,1.005,1.127,1.201,1.232,1.227,1.198,1.153,1.102,1.053,1.011,0.979,0.958,0.947,0.946,0.951,0.96,0.972,0.984,0.994,1.003,1.008,1.012,1.013,1.012,1.01,1.008,1.005,1.002,1,0.998,1)}}
+@keyframes hop{from{transform:scale(var(--h,.86))}}
+/* 화면 넘김 */
+.go.r>*,.go.l>*{animation:in .62s var(--s2) backwards}.go.up>*{--yy:26px;animation:in .7s var(--s2) backwards}.go>:nth-child(2){animation-delay:.03s}.go>:nth-child(3){animation-delay:.06s}.go>:nth-child(4){animation-delay:.09s}.go>:nth-child(n+5){animation-delay:.12s}
+.go.dr .tl,.go.dl .tl{animation:sweep .42s cubic-bezier(.3,.6,.3,1) backwards,in .6s var(--s2) backwards}
+.go.dr .card,.go.dl .card{animation:in .6s var(--s2) backwards}
+/* 일정의 점은 선이 지나가는 순간 톡 튄다 */
+.go .tr .st{--h:.72;animation:hop .7s .05s var(--s3) backwards}.go .tr:nth-child(2) .st{animation-delay:.09s}.go .tr:nth-child(3) .st{animation-delay:.13s}.go .tr:nth-child(4) .st{animation-delay:.17s}.go .tr:nth-child(5) .st{animation-delay:.21s}.go .tr:nth-child(6) .st{animation-delay:.25s}.go .tr:nth-child(n+7) .st{animation-delay:.3s}
+/* 홈 표지판 */
+.go .sign .to>svg{animation:upgo .8s .15s var(--s3) backwards}.go .wt svg{--h:0;animation:hop .8s .2s var(--s3) backwards}.go .nxt i{--h:.7;animation:hop .7s .25s var(--s3) backwards}
+/* 누르면 쏙 들어갔다가 놓으면 튀어나온다 */
+.pri,.yel,.ybtn,.days button,.chips button,.nms button,.two>*,.opts span,#nav button,.add,.tname,.pkt button,.mpb,.offs button{transition:transform .6s var(--s3),background-color .2s,border-color .2s,color .2s}
+.ex,.txt,.who,.pn,.tb,.sec,.red{transition:transform .5s var(--s3),opacity .2s,background-color .2s}
+.pri:active,.yel:active,.ybtn:active,.days button:active,.chips button:active,.nms button:active,.two>*:active,.opts label:active span,#nav button:active,.pkt button:active,.offs button:active,.mpb:active{transform:scale(.92);transition-duration:.1s;transition-timing-function:ease-out}
+.add:active,.tname:active,.ex:not(:disabled):active,.tb:active,.sec:active{transform:scale(.97);transition-duration:.1s;transition-timing-function:ease-out}
+/* 고른 것 */
+.go.dr .days [aria-pressed=true],.go.dl .days [aria-pressed=true],.go.dr .pkt [aria-pressed=true],.go.dl .pkt [aria-pressed=true]{animation:hop .7s var(--s3)}button.pop{animation:hop .7s var(--s3)}
+#nav button[aria-current]{animation:hop .7s var(--s3)}#nav:before{transition:transform .6s var(--s2)}
+.ck.pop input{--h:.5;animation:hop .7s var(--s3)}
+/* 아래에서 올라오는 창: 올라올 때만 튀고, 튀는 동안 아래가 비지 않게 같은 색을 덧댄다 */
+dialog{box-shadow:0 90px 0 var(--c)}dialog[open]{transition:transform .6s var(--s1),opacity .15s}
+#toast{scale:.9;transition:opacity .2s,translate .25s,scale .25s,visibility .25s}#toast.on{scale:1;transition:opacity .15s,translate .65s var(--s2),scale .65s var(--s2),visibility 0s}

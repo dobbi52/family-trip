@@ -128,7 +128,7 @@ function vBook() {
   <section><h2>화면 색</h2><div class="nms" style="grid-template-columns:1fr 1fr">${[['light', '밝게'], ['dark', '어둡게']].map(([k, l]) => `<button data-a="theme" data-id="${k}" aria-pressed="${document.documentElement.dataset.theme === k}">${l}</button>`).join('')}</div></section>`;
 }
 const TABS = [['home', '홈', vHome], ['plan', '일정', vPlan], ['places', '가고 싶은 곳', vPlaces], ['pack', '준비물', vPack], ['book', '예약·지출', vBook]];
-const calm = matchMedia('(prefers-reduced-motion: reduce)'), EASE = 'cubic-bezier(.2,.7,.2,1)';
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), EASE = 'cubic-bezier(.2,.7,.2,1)', spring = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim() || EASE;
 let html = '', sum = 0, sumT = 0, busy = 0;
 // how: r·l 탭 방향, dr·dl 날짜 방향, up 여행을 바꿀 때. 없으면 바뀐 줄만 움직인다.
 function render(how) {
@@ -143,10 +143,11 @@ function render(how) {
   html = h; m.className = how ? 'go ' + how : ''; m.innerHTML = h;
   const ds = m.querySelector('.days'); if (ds) { if (sc) ds.scrollLeft = sc; const on = ds.querySelector('[aria-pressed=true]'), x = on.offsetLeft - ds.offsetLeft; if (x < ds.scrollLeft || x + on.offsetWidth > ds.scrollLeft + ds.clientWidth) ds.scrollLeft = x - ds.clientWidth / 2 + on.offsetWidth / 2; }
   if (move) {
+    const s1 = spring('--s1'), s2 = spring('--s2');
     for (const e of m.querySelectorAll('[data-k]')) {
       const o = was.get(e.dataset.k), d = o - e.getBoundingClientRect().top;
-      if (o === undefined) e.animate([{ opacity: 0, transform: 'translateY(8px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
-      else if (Math.abs(d) > 1) e.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 320, easing: EASE });
+      if (o === undefined) e.animate([{ opacity: 0, transform: 'translateY(12px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: s2 });
+      else if (Math.abs(d) > 1) e.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 600, easing: s1 });
     }
     for (const e of m.querySelectorAll('.catb')) e.firstChild.animate([{ width: bars.find(x => x[0] === e.dataset.c)?.[1] || 0 }, {}], { duration: 420, easing: EASE });
   }
@@ -279,7 +280,7 @@ function form(o) {
     if (f.t === 'pos') return `<div class="mapf"><label class="fl" for="${id}">${f.l}</label><div class="pkr"><input id="${id}" class="pkq" type="text" maxlength="100" placeholder="${esc(f.p)}" autocomplete="off" enterkeyhint="search"><button class="pkf" type="button">찾기</button></div><input type="hidden" name="${f.k}" value="${x ? esc(JSON.stringify(x)) : ''}"><div class="pk"></div><div class="sb"><p class="note pks" role="status"></p><button class="txt pkx" type="button" hidden>위치 빼기</button></div></div>`;
     return `<label class="fl" for="${id}">${f.l}</label><input id="${id}" name="${f.k}" type="${f.t === 'number' ? 'text' : f.t || 'text'}" ${f.t === 'number' ? 'inputmode="decimal" data-num' : 'maxlength="300"'} value="${esc(f.t === 'number' && x ? Number(x).toLocaleString('ko-KR') : x)}" placeholder="${esc(f.p || '')}" autocomplete="off">`;
   }).join('')}<p class="err" role="alert"></p>${o.save ? `<button class="yel" type="submit">${o.ok || '저장'}</button>` : ''}${(o.extra || []).map((e, i) => `<button class="sec" type="button" data-f="${i}">${e[0]}</button>`).join('')}${o.del ? '<button class="red" type="button" data-f="del">지우기</button>' : ''}<button class="sec" type="button" data-f="x">닫기</button></form>`;
-  if (D.open) { if (!calm.matches) D.firstChild.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE }); D.querySelector('h2').focus(); } else { lock(); fit(); D.showModal(); }
+  if (D.open) { if (!calm.matches) D.firstChild.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 550, easing: spring('--s2') }); D.querySelector('h2').focus(); } else { lock(); fit(); D.showModal(); }
   D.scrollTop = 0; showMoney(); pickMap();
 }
 // 창이 열려 있는 동안 뒤 화면을 고정하고, 창을 키보드를 뺀 공간에 맞춘다 (아이폰은 overflow만으로 막히지 않는다).
