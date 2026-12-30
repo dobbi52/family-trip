@@ -85,3 +85,10 @@ html,body,dialog{touch-action:pan-x pan-y}button,a,label,input{touch-action:mani
 /* 아래에서 올라오는 창: 올라올 때만 튀고, 튀는 동안 아래가 비지 않게 같은 색을 덧댄다 */
 dialog{box-shadow:0 90px 0 var(--c)}dialog[open]{transition:transform .6s var(--s1),opacity .15s}
 #toast{scale:.9;transition:opacity .2s,translate .25s,scale .25s,visibility .25s}#toast.on{scale:1;transition:opacity .15s,translate .65s var(--s2),scale .65s var(--s2),visibility 0s}
+/* 여행별 공유와 보기 전용 화면 */
+#nav{grid-template-columns:repeat(var(--n,5),minmax(0,1fr))}#nav:before{width:calc((100% - 2*max(6px,calc(50% - 260px)))/var(--n,5))}
+.lnk{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--bg);font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}form .s14+.s14{margin-top:8px}
+.tname.ro:after{display:none}.ro,.ro:active{transform:none!important;opacity:1!important}.two:empty{display:none}
+/* 제목 아래 가는 사람, 긴 제목 */
+.wh{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wh span{padding:2px 10px;border-radius:12px;background:var(--op);color:var(--b);font-size:14px;line-height:20px;font-weight:600}
+.tname{display:block;padding:5px 0;word-break:keep-all;overflow-wrap:anywhere}.tname:after{display:inline-block;margin-left:10px;transform:translateY(-6px) rotate(45deg)}.to b{word-break:keep-all;overflow-wrap:anywhere}
