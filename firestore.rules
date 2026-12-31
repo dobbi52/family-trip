@@ -16,5 +16,19 @@ service cloud.firestore {
         allow read, write: if key.size() == 64 && exists(/databases/$(database)/documents/spaces/$(key));
       }
     }
+    // 가족에게 보여주는 사본. 공유 주소로 만든 값을 알면 읽을 수만 있다.
+    // 고치려면 같은 묶음 안에서 tickets에 앱 열쇠를 내야 한다. tickets는 아무도 읽을 수 없다.
+    match /shares/{s}/items/{id} {
+      allow read: if s.size() == 64;
+      allow write: if s.size() == 64 && getAfter(/databases/$(database)/documents/tickets/$(s)).data.t == request.time;
+    }
+    match /tickets/{s} {
+      allow create, update: if s.size() == 64
+        && request.resource.data.keys().hasOnly(['key', 't'])
+        && request.resource.data.key is string && request.resource.data.key.size() == 64
+        && request.resource.data.t == request.time
+        && (resource == null || resource.data.key == request.resource.data.key)
+        && exists(/databases/$(database)/documents/spaces/$(request.resource.data.key));
+    }
   }
 }
